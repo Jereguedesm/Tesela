@@ -249,7 +249,14 @@
   function localXY(e) { const r = st.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   function bindCanvas() {
     const c = st.canvas;
+    const ptrs = new Map();
+    const pinchInfo = () => { const [a, b] = [...ptrs.values()]; return { d: Math.max(20, Math.abs(a.x - b.x)), cx: (a.x + b.x) / 2 }; };
     c.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch') {
+        const [x, y] = localXY(e); ptrs.set(e.pointerId, { x, y });
+        if (ptrs.size === 2) { const i = pinchInfo(); st.drag = { pinch: true, d0: i.d, k0: st.k, xw: toWorldX(i.cx) }; try { c.setPointerCapture(e.pointerId); } catch (_) {} tip(null); return; }
+        if (ptrs.size > 2) return;
+      }
       if (e.button !== 0) return;
       const [px] = localXY(e);
       try { c.setPointerCapture(e.pointerId); } catch (_) {}
@@ -257,11 +264,20 @@
     });
     c.addEventListener('pointermove', e => {
       const [px, py] = localXY(e);
+      if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: px, y: py });
+      if (st.drag && st.drag.pinch) {
+        if (ptrs.size < 2) return;
+        const i = pinchInfo();
+        st.k = Math.max(1, Math.min(600, st.drag.k0 * i.d / st.drag.d0));
+        st.tx = i.cx - M - st.drag.xw * base() * st.k;
+        clampPan(); requestDraw(); return;
+      }
       if (st.drag) {
         if (Math.abs(px - st.drag.px) > 3) st.drag.moved = true;
         if (st.drag.moved) { st.tx = st.drag.tx0 + px - st.drag.px; c.style.cursor = 'grabbing'; requestDraw(); }
         return;
       }
+      if (e.pointerType === 'touch') return;
       const id = blockAt(px, py);
       const arc = id ? null : arcAt(px, py);
       if (id !== st.hover || arc !== st.hoverArc) { st.hover = id; st.hoverArc = arc; requestDraw(); }
@@ -269,6 +285,8 @@
       tip(id ? blockTip(id) : arc ? arcTip(arc) : null, px, py);
     });
     const end = e => {
+      ptrs.delete(e.pointerId);
+      if (st.drag && st.drag.pinch) { if (!ptrs.size) st.drag = null; return; }
       const d = st.drag; st.drag = null; if (!d) return;
       c.style.cursor = 'grab';
       if (!d.moved) { const [px, py] = localXY(e); const id = blockAt(px, py); if (id) openBlock(id); }

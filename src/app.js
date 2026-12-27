@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const EN = window.EN;
-  EN.VERSION = '7.0';
+  EN.VERSION = '8.0';
   const { Model, Persist, Compile, Saver, PATHS } = EN;
   const { countWords, escapeHTML, fmtNum } = EN.util;
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -47,7 +47,7 @@
   };
   const P = () => S.project;
   // Ganchos: los módulos de versiones y exportación se enganchan acá.
-  const hooks = { open: [], leaveBlock: [], close: [], change: [], selection: [], lang: [], editor: [] };
+  const hooks = { open: [], leaveBlock: [], close: [], change: [], selection: [], lang: [], editor: [], saved: [], start: [] };
   // Extensiones extra del editor que agregan los módulos (revisor, modo foco): funciones que devuelven una extensión TipTap
   const editorExtensions = [];
   function changedHook() { for (const fn of hooks.change) { try { fn(); } catch (e) { console.warn(e); } } }
@@ -113,14 +113,15 @@
 
   function onSaveStatus(state, info) {
     const el = $('#saveStatus');
-    if (S.memory) { el.dataset.state = 'memory'; el.textContent = 'Modo prueba · no se guarda en disco'; return; }
+    if (S.memory) { el.dataset.state = 'memory'; el.textContent = 'Modo prueba'; el.title = 'Modo prueba: no se guarda'; return; }
     el.dataset.state = state;
     if (state === 'saved') {
       const t = info instanceof Date ? info : null;
       el.textContent = t ? 'Guardado ' + t.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : 'Guardado';
-      el.title = 'Todo guardado en la carpeta del proyecto';
+      el.title = S.browser ? 'Todo guardado en este navegador' : 'Todo guardado en la carpeta del proyecto';
       hideBanner('error');
       touchRecent(false);
+      for (const fn of hooks.saved) { try { fn(); } catch (e) { console.warn(e); } }
     } else if (state === 'pending') { el.textContent = 'Cambios sin guardar…'; el.title = ''; }
     else if (state === 'saving') { el.textContent = 'Guardando…'; }
     else if (state === 'error') {
@@ -128,7 +129,7 @@
       const btns = [['Reintentar ahora', () => flushAll()]];
       if (S.fsa) btns.push(['Reautorizar carpeta', async () => { try { await S.store.requestPermission(); } catch (_) {} flushAll(); }]);
       btns.push(['Descargar copia de emergencia', emergencyDownload]);
-      showBanner('error', '<b>No se pudo guardar en el disco</b> (' + escapeHTML(info && info.message ? info.message : 'error desconocido') + '). Tu texto sigue acá, en memoria, y se reintenta solo. No cierres la pestaña hasta que diga «Guardado».', btns);
+      showBanner('error', '<b>No se pudo guardar ' + (S.browser ? 'en el navegador' : 'en el disco') + '</b> (' + escapeHTML(info && info.message ? info.message : 'error desconocido') + '). Tu texto sigue acá, en memoria, y se reintenta solo. No cierres la pestaña hasta que diga «Guardado».', btns);
     }
   }
   function emergencyDownload() {
@@ -157,8 +158,13 @@
     if (EN.ui && EN.ui.graph) EN.ui.graph.readColors();
     if (EN.ui && EN.ui.timeline) EN.ui.timeline.readColors();
     $('#blockNotes').spellcheck = pr.spellcheck;
-    $('#workspace').classList.toggle('no-sidebar', !pr.sidebar);
+    $('#workspace').classList.toggle('no-sidebar', !sidebarShown());
   }
+
+  // Índice: en pantallas angostas flota sobre la hoja y arranca cerrado, sin tocar la preferencia de escritorio
+  const isNarrow = () => window.innerWidth <= 760;
+  function sidebarShown() { return isNarrow() ? !!S.sideNarrow : S.prefs.sidebar; }
+  function setSidebar(v) { if (isNarrow()) S.sideNarrow = !!v; else { S.prefs.sidebar = !!v; savePrefs(); } applyPrefs(); }
 
   /* ---------- Editor visual (TipTap / ProseMirror, guarda Markdown) ---------- */
   function destroyEditor() {
@@ -488,7 +494,7 @@
     ).join('');
     if (S.statusFilter) setTimeout(applyStatusFilter, 0);
     if (!window.Sortable) return;
-    const common = { animation: 150, ghostClass: 'drop-ghost', chosenClass: 'drag-chosen', filter: '.row-actions button, .twisty, input', preventOnFilter: false, scroll: true, scrollSensitivity: 70, scrollSpeed: 12, bubbleScroll: true };
+    const common = { animation: 150, ghostClass: 'drop-ghost', chosenClass: 'drag-chosen', filter: '.row-actions button, .twisty, input, .st-dot', preventOnFilter: false, scroll: true, scrollSensitivity: 70, scrollSpeed: 12, bubbleScroll: true, delay: 280, delayOnTouchOnly: true, touchStartThreshold: 6, fallbackTolerance: 4 };
     S.sortables.push(window.Sortable.create(root, Object.assign({}, common, {
       group: 'chapters', handle: '.ch-head', draggable: '.chapter',
       // se difiere: SortableJS termina su limpieza antes de que se vuelva a dibujar el índice
@@ -732,6 +738,7 @@
     S.prefs.view = v; if (v !== 'mapa' && v !== 'tiempo') S.prefs.lastTextView = v; savePrefs();
     $('#workspace').dataset.view = v;
     $$('.views button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+    const vs = $('#viewSelect'); if (vs && vs.value !== v) vs.value = v;
     acHide();
     if (prev === 'mapa' && v !== 'mapa' && EN.ui.graph) EN.ui.graph.hide();
     if (prev === 'tiempo' && v !== 'tiempo' && EN.ui.timeline) EN.ui.timeline.hide();
@@ -849,6 +856,7 @@
     const list = supportsFSA() ? await getRecents() : [];
     $('#recentEmpty').hidden = list.length > 0 || !supportsFSA();
     $('.start-h').hidden = !supportsFSA();
+    for (const fn of hooks.start) { try { await fn(list); } catch (e) { console.warn(e); } }
     list.forEach((r, i) => {
       const card = document.createElement('div');
       card.className = 'recent-card' + (i === 0 ? ' first' : '');
@@ -883,8 +891,7 @@
     applyPrefs();
     $('#startMosaic').innerHTML = mosaicSVG(14, 18, 20261227, 4);
     $('#unsupported').hidden = supportsFSA();
-    $('#btnOpen').disabled = !supportsFSA();
-    $('#btnNew').disabled = !supportsFSA();
+    $('#btnOpen').hidden = !supportsFSA();
     renderStartTheme();
     await renderStart();
   }
@@ -921,7 +928,7 @@
   }
   function enterWorkspace(store, loaded, opts) {
     S.store = store; S.project = loaded.project; S.texts = loaded.texts;
-    S.memory = !!opts.memory; S.fsa = !!opts.fsa; S.current = null; S.collapsed = new Set();
+    S.memory = !!opts.memory; S.fsa = !!opts.fsa; S.browser = !!opts.browser; S.current = null; S.collapsed = new Set();
     S.saver = new Saver({ store, getProject: () => S.project, getText: textOf, onStatus: onSaveStatus, beforeFlush: syncEditorNow });
     recountAll();
     $('#start').hidden = true; $('#workspace').hidden = false;
@@ -1059,7 +1066,7 @@
   function bind() {
     bindColumnHandles();
     $('#btnOpen').addEventListener('click', pickFolder);
-    $('#btnNew').addEventListener('click', pickFolder);
+    $('#btnNew').addEventListener('click', () => (supportsFSA() ? pickFolder() : EN.ui.newBrowserProject && EN.ui.newBrowserProject()));
     $('#btnDemo').addEventListener('click', () => openDemo().catch(e => startError(e.message)));
     $('#btnClose').addEventListener('click', closeProject);
     $('#btnSettings').addEventListener('click', settingsPanel);
@@ -1069,7 +1076,7 @@
     $('#btnBlockVersions').addEventListener('click', () => S.current && EN.ui.openVersions && EN.ui.openVersions('bloque', S.current));
     $('#btnExport').addEventListener('click', () => EN.ui.openExport && EN.ui.openExport());
     $('#btnRead').addEventListener('click', () => EN.ui.reader && EN.ui.reader.open());
-    $('#btnSidebar').addEventListener('click', () => { S.prefs.sidebar = !S.prefs.sidebar; savePrefs(); applyPrefs(); });
+    $('#btnSidebar').addEventListener('click', () => setSidebar(!sidebarShown()));
     $('#btnAddChapter').addEventListener('click', () => actions.addChapter());
     $('#btnAddBlock').addEventListener('click', () => actions.addBlock(S.current));
     $('#btnCollapseAll').addEventListener('click', () => {
@@ -1137,7 +1144,7 @@
       if (liEl && !e.target.closest('input')) {
         selectBlock(liEl.dataset.id);
         // En ventanas angostas el índice flota sobre la hoja: se oculta al elegir un bloque.
-        if (window.innerWidth <= 760 && S.prefs.sidebar) { S.prefs.sidebar = false; applyPrefs(); }
+        if (isNarrow() && sidebarShown()) setSidebar(false);
       }
     });
     outline.addEventListener('dblclick', e => {
@@ -1174,7 +1181,7 @@
       else if (e.code === 'Digit5') { e.preventDefault(); setView('tiempo'); }
       else if (e.code === 'KeyV') { e.preventDefault(); if (EN.ui.openVersions) EN.ui.openVersions(S.current ? 'bloque' : 'obra', S.current || 'obra'); }
       else if (e.code === 'KeyE') { e.preventDefault(); if (EN.ui.openExport) EN.ui.openExport(); }
-      else if (e.code === 'KeyB') { e.preventDefault(); S.prefs.sidebar = !S.prefs.sidebar; savePrefs(); applyPrefs(); }
+      else if (e.code === 'KeyB') { e.preventDefault(); setSidebar(!sidebarShown()); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); if (e.shiftKey) actions.nudge(-1); else stepBlock(-1); }
       else if (e.key === 'ArrowDown') { e.preventDefault(); if (e.shiftKey) actions.nudge(1); else stepBlock(1); }
     }, true);
@@ -1192,10 +1199,10 @@
     S, hooks, P, textOf, $, $$, openModal, closeModal, confirmModal, alertModal, toast, showBanner, hideBanner,
     syncEditorNow, destroyEditor, selectBlock, structureChanged, recountAll, updateTotals, renderCompiled, setView, currentResolver,
     plural, flushAll, applyPrefs, savePrefs, totalWords, FONTS, createEditorFor, editorExtensions,
-    drawers: {}, openingDrawer(name) { for (const [k, f] of Object.entries(EN.ui.drawers)) if (k !== name) { try { f(); } catch (_) {} } },
+    drawers: {}, isNarrow, sidebarShown, setSidebar, openingDrawer(name) { for (const [k, f] of Object.entries(EN.ui.drawers)) if (k !== name) { try { f(); } catch (_) {} } },
     renderOutline, updateCountsFor, updateLabel, scheduleCompiled, changedHook, STATUSES, statusName, setBlockStatus, statusSummary, statusPanel, applyStatusFilter, actions
   };
-  EN.app = { S, actions, chPx, touchRecent, renderStart, openStore, openDemo, selectBlock, setView, renderCompiled, syncEditorNow, flushAll, onCompiledDblClick, closeProject, applyPrefs, settingsPanel, helpPanel, trashPanel, runCmd };
+  EN.app = { supportsFSA, enterWorkspace, initStart, S, actions, chPx, touchRecent, renderStart, openStore, openDemo, selectBlock, setView, renderCompiled, syncEditorNow, flushAll, onCompiledDblClick, closeProject, applyPrefs, settingsPanel, helpPanel, trashPanel, runCmd };
 
   bind();
   initStart();

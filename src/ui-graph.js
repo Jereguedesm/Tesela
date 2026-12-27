@@ -237,7 +237,19 @@
   }
   function bindCanvas() {
     const c = st.canvas;
+    const ptrs = new Map(); // dedos apoyados: pellizco = zoom
+    const pinchInfo = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
     c.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch') {
+        const [x, y] = localXY(e); ptrs.set(e.pointerId, { x, y });
+        if (ptrs.size === 2) {
+          const d0 = st.drag; if (d0 && d0.mode === 'node' && d0.moved) { st.sim.alphaTarget(0); d0.node.pinned = true; savePositions(); }
+          const i = pinchInfo(); st.drag = { mode: 'pinch', d0: i.d, k0: st.k, wx: (i.cx - st.tx) / st.k, wy: (i.cy - st.ty) / st.k };
+          try { c.setPointerCapture(e.pointerId); } catch (_) {}
+          tip(null); return;
+        }
+        if (ptrs.size > 2) return;
+      }
       if (e.button !== 0) return;
       const [px, py] = localXY(e); const n = nodeAt(px, py);
       try { c.setPointerCapture(e.pointerId); } catch (_) {}
@@ -248,8 +260,17 @@
     });
     c.addEventListener('pointermove', e => {
       const [px, py] = localXY(e);
+      if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: px, y: py });
       const d = st.drag;
+      if (d && d.mode === 'pinch') {
+        if (ptrs.size < 2) return;
+        const i = pinchInfo();
+        const k = Math.max(0.06, Math.min(4, d.k0 * i.d / d.d0));
+        st.k = k; st.tx = i.cx - d.wx * k; st.ty = i.cy - d.wy * k;
+        requestDraw(); return;
+      }
       if (!d) {
+        if (e.pointerType === 'touch') return;
         const n = nodeAt(px, py);
         if (n !== st.hover) { st.hover = n; requestDraw(); }
         c.style.cursor = n ? 'pointer' : 'grab';
@@ -265,6 +286,8 @@
       } else if (d.mode === 'connect') { d.x = px; d.y = py; st.hover = nodeAt(px, py); requestDraw(); }
     });
     const end = e => {
+      ptrs.delete(e.pointerId);
+      if (st.drag && st.drag.mode === 'pinch') { if (!ptrs.size) st.drag = null; return; }
       const d = st.drag; st.drag = null; if (!d) return;
       const [px, py] = localXY(e);
       if (d.mode === 'node') {

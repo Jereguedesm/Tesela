@@ -2,7 +2,10 @@
 <html lang="es" data-theme="blanco">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#56577E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tesela">
 <title>Tesela</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%273%27 y=%273%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27/%3E%3Crect x=%2717%27 y=%273%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.55%27/%3E%3Crect x=%273%27 y=%2717%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.75%27/%3E%3Crect x=%2717%27 y=%2717%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.35%27/%3E%3C/svg%3E">
 <style>
@@ -17,32 +20,34 @@
     <div class="start-mosaic" id="startMosaic" aria-hidden="true"></div>
     <div class="brand-text">
       <div class="brand-row"><svg class="logo big" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".75"/><rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".35"/></svg><h1>Tesela</h1></div>
-      <p class="tagline">Escribí tu novela en bloques y ordenala arrastrando.</p>
-      <p class="brand-meta">Editor de novelas · versión __VERSION__ · funciona sin internet</p>
+      <p class="tagline">Escribí en bloques y ordenalos arrastrando.</p>
+      <p class="brand-meta">Editor de textos y proyectos de escritura · versión __VERSION__ · funciona sin internet</p>
     </div>
   </section>
   <section class="start-main">
     <div class="start-inner">
       <div id="unsupported" class="warn" hidden>
-        Este navegador no permite abrir carpetas del disco, así que no puede guardar.
-        Usá <b>Edge</b> o <b>Chrome</b> de escritorio.
-        En <b>Brave</b>: abrí <code>brave://flags/#file-system-access-api</code>, activalo y reiniciá el navegador.
-        <b>Firefox</b> no lo soporta. Igual podés probar Tesela sin guardar.
+        Este navegador no deja abrir carpetas del disco, así que tus proyectos se guardan <b>dentro del navegador</b>.
+        Para pasarlos a la PC o a otro equipo, exportalos como .zip (Exportar → Proyecto completo) y abrilos allá con «Importar un proyecto (.zip)».
       </div>
-      <h2 class="start-h">Tus novelas</h2>
+      <h2 class="start-h">Tus proyectos</h2>
       <div id="recentGrid" class="recent-grid"></div>
-      <div id="recentEmpty" class="recent-empty" hidden>Todavía no abriste ninguna novela desde acá. Elegí su carpeta, o una carpeta vacía para empezar una nueva.</div>
+      <div id="recentEmpty" class="recent-empty" hidden>Todavía no abriste ningún proyecto desde acá. Elegí su carpeta, o una carpeta vacía para empezar uno nuevo.</div>
+      <h2 class="start-h" id="browserH" hidden>En este navegador</h2>
+      <div id="browserGrid" class="recent-grid"></div>
       <div class="start-links">
         <button id="btnOpen" class="link-btn">Abrir una carpeta…</button>
-        <button id="btnNew" class="link-btn">Empezar una novela nueva…</button>
+        <button id="btnNew" class="link-btn">Empezar un proyecto nuevo…</button>
+        <button id="btnImportZip" class="link-btn">Importar un proyecto (.zip)…</button>
         <button id="btnDemo" class="link-btn">Probar sin guardar</button>
       </div>
       <div id="startError"></div>
       <div class="start-foot">
         <details class="start-help">
-          <summary>Cómo se guarda tu novela</summary>
-          <p>Cada novela vive en su propia carpeta, por ejemplo <code>Documentos\Novelas\Mi novela</code>. El navegador no deja elegir carpetas del sistema ni la raíz de Documentos o del Escritorio.</p>
+          <summary>Cómo se guardan tus proyectos</summary>
+          <p>En la PC (Edge o Chrome), cada proyecto vive en su propia carpeta, por ejemplo <code>Documentos\Novelas\Mi novela</code>. El navegador no deja elegir carpetas del sistema ni la raíz de Documentos o del Escritorio.</p>
           <p>Adentro van <code>project.json</code> (el orden y los títulos), <code>bloques\</code> (un archivo .md por bloque), <code>.versiones\</code> y <code>.papelera\</code>. Para hacer una copia de seguridad, copiá la carpeta entera.</p>
+          <p>En el celular (y en navegadores sin acceso a carpetas), el proyecto se guarda dentro del navegador con el mismo formato. «Exportar → Proyecto completo (.zip)» lo saca en un archivo, y «Importar un proyecto (.zip)» lo abre en otro equipo, en una carpeta o en el navegador.</p>
         </details>
         <div class="start-theme" id="startTheme" aria-label="Hoja"></div>
       </div>
@@ -56,6 +61,9 @@
     <button id="btnSidebar" class="icon" title="Mostrar u ocultar el índice (Alt+B)">☰</button>
     <button id="brandHome" class="brand-home" title="Volver al inicio (guarda todo antes)"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".75"/><rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".35"/></svg><span>Tesela</span></button>
     <input id="projTitle" type="text" spellcheck="false" title="Título de la obra">
+    <select id="viewSelect" class="view-select" aria-label="Vista">
+      <option value="editor">Editor</option><option value="split">Dividida</option><option value="compiled">Texto final</option><option value="mapa">Mapa</option><option value="tiempo">Tiempo</option>
+    </select>
     <nav class="views" aria-label="Vista">
       <button data-view="editor" title="Alt+1">Editor</button>
       <button data-view="split" title="Alt+2">Dividida</button>
@@ -68,6 +76,7 @@
     <span id="saveStatus" class="save-status" data-state="saved"></span>
     <button id="btnSearch" class="icon-btn" title="Buscar y reemplazar en toda la obra (Ctrl+F · Ctrl+H)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span>Buscar</span></button>
     <button id="btnRead" class="icon-btn" title="Leer en voz alta (Alt+L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg><span>Leer</span></button>
+    <button id="btnMore" class="icon" title="Más opciones" aria-haspopup="menu">⋯</button>
     <button id="btnVersions" title="Versiones guardadas de la obra, los capítulos y los bloques">Versiones</button>
     <button id="btnExport" title="Exportar a Word (DOCX), PDF o EPUB (Alt+E)">Exportar</button>
     <button id="btnTrash" title="Bloques borrados">Papelera</button>
@@ -93,7 +102,7 @@
           <option value="final">Final</option>
           <option value="none">Sin estado</option>
         </select>
-        <button id="btnStatusSummary" class="icon" title="Resumen de la obra por estado">◔</button>
+        <button id="btnStatusSummary" class="icon" title="Resumen de la obra por estado" aria-label="Resumen por estado"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 8V1.5A6.5 6.5 0 0 1 14.5 8z" fill="currentColor"/></svg></button>
         <span class="spacer"></span>
         <button id="btnImport" title="Importar DOCX, Markdown o texto">Importar</button>
       </div>

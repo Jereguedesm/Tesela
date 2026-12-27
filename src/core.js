@@ -73,6 +73,7 @@
     }
     async ensureDir(dir) { const parts = splitPath(dir); for (let i = 1; i <= parts.length; i++) this.dirs.add(parts.slice(0, i).join('/')); }
     async isEmpty() { return this.files.size === 0 && this.dirs.size === 0; }
+    async listAll() { return [...this.files.keys()].sort(); }
   }
 
   class FSAStore {
@@ -119,9 +120,85 @@
     async isEmpty() { for await (const _k of this.root.keys()) return false; return true; }
     async queryPermission() { return this.root.queryPermission ? this.root.queryPermission({ mode: 'readwrite' }) : 'granted'; }
     async requestPermission() { return this.root.requestPermission ? this.root.requestPermission({ mode: 'readwrite' }) : 'granted'; }
+    async listAll() {
+      const out = [];
+      const walk = async (d, pre) => { for await (const [name, h] of d.entries()) { if (h.kind === 'file') out.push(pre + name); else await walk(h, pre + name + '/'); } };
+      await walk(this.root, '');
+      return out.sort();
+    }
   }
+
+  /* ---------- Proyectos guardados en el navegador (IndexedDB) ----------
+   * Para celulares y navegadores sin acceso a carpetas. Mismo formato que en disco:
+   * cada archivo del proyecto es una entrada «id␀ruta» con su texto. */
+  const BDB = {
+    name: 'tesela-navegador', db: null,
+    open() {
+      if (this.db) return Promise.resolve(this.db);
+      return new Promise((res, rej) => {
+        if (!global.indexedDB) return rej(new Error('Este navegador no tiene IndexedDB.'));
+        const rq = global.indexedDB.open(this.name, 1);
+        rq.onupgradeneeded = () => { const db = rq.result; db.createObjectStore('files'); db.createObjectStore('projects', { keyPath: 'id' }); };
+        rq.onsuccess = () => { this.db = rq.result; this.db.onversionchange = () => { this.db.close(); this.db = null; }; res(this.db); };
+        rq.onerror = () => rej(rq.error);
+      });
+    },
+    async tx(stores, mode, fn) {
+      const db = await this.open();
+      return new Promise((res, rej) => {
+        const t = db.transaction(stores, mode); let out;
+        Promise.resolve(fn(t, v => { out = v; })).catch(rej);
+        t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Operación cancelada'));
+      });
+    },
+    req(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+  };
+  class IDBStore {
+    constructor(id, name) { this.id = id; this.name = name || id; this.browser = true; }
+    key(path) { return this.id + '\u0000' + splitPath(path).join('/'); }
+    range() { return global.IDBKeyRange.bound(this.id + '\u0000', this.id + '\u0000\uffff'); }
+    async readText(path) { const db = await BDB.open(); const v = await BDB.req(db.transaction('files').objectStore('files').get(this.key(path))); return v == null ? null : v; }
+    async writeText(path, text) { await BDB.tx(['files'], 'readwrite', t => { t.objectStore('files').put(String(text), this.key(path)); }); }
+    async remove(path) { await BDB.tx(['files'], 'readwrite', t => { t.objectStore('files').delete(this.key(path)); }); }
+    async listAll() {
+      const db = await BDB.open();
+      const keys = await BDB.req(db.transaction('files').objectStore('files').getAllKeys(this.range()));
+      const pre = this.id.length + 1;
+      return keys.map(k => k.slice(pre)).sort();
+    }
+    async list(dir) {
+      const pre = splitPath(dir).join('/'); const p = pre ? pre + '/' : '';
+      return (await this.listAll()).filter(k => k.startsWith(p) && !k.slice(p.length).includes('/')).map(k => k.slice(p.length));
+    }
+    async ensureDir() {}
+    async isEmpty() { return (await this.listAll()).length === 0; }
+    async writeAll(files) { await BDB.tx(['files'], 'readwrite', t => { const os = t.objectStore('files'); for (const [path, text] of Object.entries(files)) os.put(String(text), this.key(path)); }); }
+  }
+  const BrowserProjects = {
+    async list() { const db = await BDB.open(); const all = await BDB.req(db.transaction('projects').objectStore('projects').getAll()); return all.sort((a, b) => String(b.modified || '').localeCompare(String(a.modified || ''))); },
+    async get(id) { const db = await BDB.open(); return BDB.req(db.transaction('projects').objectStore('projects').get(id)); },
+    async put(meta) { await BDB.tx(['projects'], 'readwrite', t => { t.objectStore('projects').put(meta); }); return meta; },
+    async create(title) {
+      const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const meta = { id, title: title || 'Sin título', created: nowISO(), modified: nowISO(), words: 0 };
+      await this.put(meta);
+      try { if (global.navigator && navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (_) {}
+      return { meta, store: new IDBStore(id, meta.title) };
+    },
+    store(meta) { return new IDBStore(meta.id, meta.title); },
+    // Borra el proyecto y todos sus archivos del navegador (no se puede deshacer)
+    async destroy(id) {
+      await BDB.tx(['files', 'projects'], 'readwrite', t => {
+        t.objectStore('files').delete(global.IDBKeyRange.bound(id + '\u0000', id + '\u0000\uffff'));
+        t.objectStore('projects').delete(id);
+      });
+    },
+    available() { return !!global.indexedDB; }
+  };
   EN.MemoryStore = MemoryStore;
   EN.FSAStore = FSAStore;
+  EN.IDBStore = IDBStore;
+  EN.BrowserProjects = BrowserProjects;
 
   /* ---------- Modelo de datos ----------
    * project.json:

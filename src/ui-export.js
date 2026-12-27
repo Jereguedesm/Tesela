@@ -133,7 +133,7 @@
     const radio = (name, val, label, cur) => '<label class="opt"><input type="radio" name="' + name + '" value="' + val + '"' + (cur === val ? ' checked' : '') + '> ' + label + '</label>';
     U.openModal('<h2>Exportar</h2><div class="settings-grid export-grid">' +
       '<label>Qué</label><div>' + radio('xScope', 'obra', 'Obra completa', o.scope) + (ch ? radio('xScope', 'capitulo', 'Capítulo «' + escapeHTML(ch.title) + '»', o.scope) + radio('xScope', 'bloque', 'Bloque actual', o.scope) : '') + '</div>' +
-      '<label>Formato</label><div>' + radio('xFormat', 'docx', 'Word (DOCX)', o.format) + radio('xFormat', 'pdf', 'PDF', o.format) + radio('xFormat', 'epub', 'EPUB (libro electrónico)', o.format) + '</div>' +
+      '<label>Formato</label><div>' + radio('xFormat', 'docx', 'Word (DOCX)', o.format) + radio('xFormat', 'pdf', 'PDF', o.format) + radio('xFormat', 'epub', 'EPUB (libro electrónico)', o.format) + radio('xFormat', 'zip', 'Proyecto completo (.zip)', o.format) + '</div>' +
       '<label class="x-epub" for="xAuthor">Autor</label><div class="x-epub"><input id="xAuthor" type="text" placeholder="Nombre que figura en el libro" value="' + escapeHTML(o.author || '') + '"></div>' +
       '<label class="x-epub">Portada</label><div class="x-epub">' + radio('xCover', 'generada', 'Generada con el título', o.coverMode || 'generada') + radio('xCover', 'imagen', 'Imagen propia (JPG o PNG)', o.coverMode) + ' <input id="xCoverFile" type="file" accept="image/jpeg,image/png"></div>' +
       '<label for="xFont">Tipografía</label><div><select id="xFont">' + fonts.map(f => '<option' + (f === o.font ? ' selected' : '') + '>' + escapeHTML(f) + '</option>').join('') + '</select> <input id="xSize" type="number" min="8" max="24" step="0.5" value="' + o.sizePt + '" style="width:70px"> pt</div>' +
@@ -154,7 +154,10 @@
         $('#xCoverFile', box).hidden = o.coverMode !== 'imagen';
         o.titlePage = $('#xTitle', box).checked; o.chapterBreak = $('#xBreak', box).checked; o.pageNumbers = $('#xNum', box).checked;
         U.savePrefs();
-        $('#xHint', box).innerHTML = o.format === 'epub'
+        $$('.export-grid > label, .export-grid > div', box).forEach((el, i) => { if (i > 3 && !el.classList.contains('x-epub')) el.hidden = o.format === 'zip'; });
+        $('#xHint', box).innerHTML = o.format === 'zip'
+          ? 'Un .zip con la carpeta entera del proyecto (bloques, versiones, fichas, papelera). Sirve para pasarlo del celular a la PC o al revés: en el otro equipo, en el inicio, «Importar un proyecto (.zip)».'
+          : o.format === 'epub'
           ? 'EPUB 3 con índice, un archivo por capítulo, portada, metadatos e idioma de cada bloque. La tipografía se declara, pero muchos lectores usan la suya o dejan elegirla. Página, márgenes y números de página no se aplican. Para Kindle: mandalo con «Send to Kindle» (acepta EPUB).'
           : o.format === 'pdf'
           ? 'Se abre el diálogo de impresión: en «Destino» elegí <b>Guardar como PDF</b> y, en «Más opciones», desactivá <b>Encabezados y pies de página</b> del navegador. Los números de página que pone Tesela necesitan Chrome o Edge recientes.'
@@ -164,6 +167,7 @@
       $('#xGo', box).addEventListener('click', async () => {
         read(); close(true);
         try {
+          if (o.format === 'zip') { await EN.ui.saveProjectZip(); return; }
           if (o.format === 'pdf') exportPdf(o);
           else if (o.format === 'epub') {
             const f = $('#xCoverFile', box).files && $('#xCoverFile', box).files[0];
@@ -177,6 +181,7 @@
   }
 
   U.openExport = openExport;
+  U.saveBytes = saveBytes;
   EN.app.exportDocxBytes = o => X.buildDocx(targetProject(o.scope || 'obra'), U.textOf, Object.assign({}, X.DEFAULTS, o));
   EN.app.exportEpubBytes = o => EN.Epub.buildEpub(targetProject(o.scope || 'obra'), U.textOf, Object.assign({}, X.DEFAULTS, o));
   EN.app.exportEpub = (o, f) => exportEpub(Object.assign({}, X.DEFAULTS, o), f);

@@ -1044,6 +1044,28 @@ async function confirmNextModal() { await sleep(5); const okBtn = d.querySelecto
     app.setView('editor');
   }
 
+  console.log('31. Celular y .zip');
+  {
+    eq(d.querySelector('#btnNew').textContent.trim(), 'Empezar un proyecto nuevo…', 'botón «Empezar un proyecto nuevo…»');
+    const Pt = EN.ui.portable;
+    const z = await Pt.projectZip();
+    const names = Object.keys(w.ENLib.unzipSync(z.bytes));
+    ok(names.some(n => /\/project\.json$/.test(n)) && names.some(n => /\/bloques\/.+\.md$/.test(n)), 'zip con project.json y bloques');
+    const back = Pt.readZip(z.bytes);
+    eq(back.title, S.project.title, 'leer el zip: título');
+    ok(back.files['project.json'] && Object.keys(back.files).length === names.length, 'leer el zip: rutas relativas a la carpeta del proyecto');
+    let e1 = ''; try { Pt.readZip(w.ENLib.zipSync({ 'otra/cosa.txt': w.ENLib.strToU8('x') })); } catch (e) { e1 = e.message; }
+    ok(/falta project\.json/.test(e1), 'rechaza un zip sin proyecto');
+    let e2 = ''; try { Pt.readZip(new w.Uint8Array([1, 2, 3])); } catch (e) { e2 = e.message; }
+    ok(/no es un \.zip/.test(e2), 'rechaza un archivo que no es zip');
+    ok((await S.store.listAll()).includes('project.json'), 'listAll del almacenamiento');
+    ok(d.querySelector('#viewSelect') && d.querySelector('#btnMore'), 'selector de vista y menú «⋯» para pantallas angostas');
+    Pt.openMore(); ok(d.querySelectorAll('#moreMenu button').length >= 8, 'menú «⋯» con las acciones de la barra'); Pt.closeMore();
+    const vs = d.querySelector('#viewSelect'); vs.value = 'compiled'; vs.dispatchEvent(new w.Event('change')); await sleep(5);
+    eq(S.prefs.view, 'compiled', 'el selector cambia la vista'); app.setView('editor');
+    eq(d.querySelector('#viewSelect').value, 'editor', 'y sigue a la vista actual');
+  }
+
   await sleep(50);
   // jsdom no entiende las cajas de margen de @page (números de página del PDF); Chrome sí.
   const relevant = errors.filter(e => !/Not implemented: (window\.computedStyle|navigation)/.test(e) && !/Could not parse CSS stylesheet/.test(e));

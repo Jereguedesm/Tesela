@@ -1,22 +1,35 @@
 # Tesela
 
-Editor de textos y proyectos de escritura: novelas, cuentos, ensayos, tesis o cualquier texto largo que se arme por partes. Es un único archivo HTML que funciona sin conexión: no se instala, no tiene servidor y no manda datos a ningún lado. El texto se escribe en bloques que se reordenan arrastrando, y el texto final se arma solo con ese orden.
+Editor de textos y proyectos de escritura: novelas, cuentos, ensayos, tesis o cualquier texto largo que se arme por partes. Es un único archivo HTML que funciona sin conexión, en la PC y en el celular: no tiene servidor y no manda datos a ningún lado. El texto se escribe en bloques que se reordenan arrastrando, y el texto final se arma solo con ese orden.
 
 ## Requisitos
 
-- **Navegador:** Microsoft Edge o Google Chrome (escritorio). Tesela guarda en el disco con la File System Access API, que Firefox y Safari no tienen. En Brave hay que activar `brave://flags/#file-system-access-api` y reiniciar el navegador.
+- **En la PC:** Microsoft Edge o Google Chrome. Tesela guarda cada proyecto en una carpeta del disco con la File System Access API. En Brave hay que activar `brave://flags/#file-system-access-api` y reiniciar el navegador.
+- **En el celular (o en Firefox y Safari):** cualquier navegador actual; probado sobre todo en Chrome para Android. Como esos navegadores no dejan abrir carpetas, el proyecto se guarda dentro del navegador (IndexedDB), con el mismo formato.
 - Nada más. Las librerías van embebidas en `tesela.html`.
 
 ## Primeros pasos
 
-1. Descargá `tesela.html` (y la carpeta `dic/` si querés diccionarios) y abrilo con Edge o Chrome.
+1. Abrí Tesela de una de estas formas:
+   - **Desde la web:** https://jereguedesm.github.io/Tesela/ (GitHub Pages). Es la forma cómoda en el celular, y se puede instalar como app que funciona sin conexión (en Chrome: menú ⋮ → «Instalar app» o «Agregar a la pantalla principal»).
+   - **Como archivo:** descargá `tesela.html` (y la carpeta `dic/` si querés diccionarios) y abrilo con Edge o Chrome.
 2. En la pantalla de inicio:
-   - **Empezar una novela nueva…** (así se llama el botón, sirve para cualquier proyecto) pide una carpeta vacía y crea el proyecto ahí.
-   - **Abrir una carpeta…** abre un proyecto existente. Los proyectos recientes aparecen como tarjetas.
+   - **Empezar un proyecto nuevo…:** en la PC pide una carpeta vacía y crea el proyecto ahí; en el celular pide un título y lo crea en el navegador.
+   - **Abrir una carpeta…** (solo PC) abre un proyecto existente. Los proyectos recientes aparecen como tarjetas.
+   - **Importar un proyecto (.zip)…** abre un proyecto exportado desde otro equipo.
    - **Probar sin guardar** abre un proyecto de ejemplo que vive solo en la pestaña.
-3. El navegador pide permiso para leer y escribir la carpeta. Al volver a abrir un reciente puede pedirlo de nuevo.
+3. En la PC, el navegador pide permiso para leer y escribir la carpeta. Al volver a abrir un reciente puede pedirlo de nuevo.
 
 Todo se guarda solo mientras escribís (Ctrl+S fuerza el guardado). El logo vuelve al inicio guardando antes.
+
+## En el celular
+
+- La barra de arriba queda en una fila: ☰ abre el índice (se cierra al tocar la hoja), el selector cambia de vista y **⋯** reúne Leer, Versiones, Exportar, Papelera, Hoja y tipografía, Ayuda, Volver al inicio y Exportar proyecto (.zip).
+- Para mover un bloque o un capítulo en el índice: mantenelo apretado un momento y arrastralo.
+- **Mapa** y **Tiempo:** un dedo desplaza, dos dedos acercan o alejan. Tocar un nodo abre su ficha; tocar un bloque en Tiempo lo abre.
+- El diccionario, la búsqueda y el revisor se abren a pantalla completa. Para buscar sinónimos, seleccioná la palabra y tocá el botón del libro.
+- **Pasar un proyecto entre la PC y el celular:** Exportar → **Proyecto completo (.zip)** (o ⋯ → Exportar proyecto) y, en el otro equipo, **Importar un proyecto (.zip)…** en el inicio. En la PC se puede importar en una carpeta o en el navegador. En el celular se puede guardar el .zip o mandarlo directo a Drive con «Compartir…».
+- Lo guardado en el navegador queda en ese navegador y en ese teléfono. Tesela pide que no se borre al liberar espacio, pero borrar los datos del sitio lo elimina: conviene exportar el .zip de vez en cuando.
 
 ## La carpeta del proyecto
 
@@ -53,7 +66,7 @@ El ancho de la columna de texto se ajusta arrastrando sus bordes (doble clic vue
 - Los bloques borrados van a la **Papelera**, desde donde se restauran.
 
 ### Copia de seguridad automática
-El botón de copia, abajo a la derecha, elige una carpeta de destino (conviene otro disco o una carpeta sincronizada). Tesela copia el proyecto entero a `<destino>/<proyecto>/<fecha_hora>/`, junto con `copia-completa.txt` (la obra en texto plano), al abrir, al volver al inicio y cada 30 minutos si hubo cambios. Conserva las últimas 10 copias. Ambos valores se cambian ahí mismo.
+Solo en la PC. El botón de copia, abajo a la derecha, elige una carpeta de destino (conviene otro disco o una carpeta sincronizada). Tesela copia el proyecto entero a `<destino>/<proyecto>/<fecha_hora>/`, con un archivo `copia-completa.txt` que marca que la copia terminó, al abrir, al volver al inicio y cada 30 minutos si hubo cambios. Conserva las últimas 10 copias. Ambos valores se cambian ahí mismo.
 
 ### Buscar, revisar y concentrarse
 - **Ctrl+F / Ctrl+H:** buscar y reemplazar en toda la obra, con opciones de tildes, mayúsculas, palabra completa y alcance. «Reemplazar todos» muestra una vista previa.
@@ -68,7 +81,7 @@ El botón de copia, abajo a la derecha, elige una carpeta de destino (conviene o
 Los diccionarios no van dentro del HTML por su tamaño: están en `dic/` (`tesela-dic-es.json.gz`, 2,8 MB, y `tesela-dic-en.json.gz`, 5,4 MB).
 
 1. Abrí el panel de diccionario con Shift+F7, Alt+S, Ctrl+clic derecho sobre una palabra o el botón del libro.
-2. La primera vez, elegí los dos archivos o la carpeta que los contiene. Quedan guardados en el navegador (IndexedDB) y no hace falta volver a cargarlos.
+2. La primera vez, si abriste Tesela desde la web, tocá **Descargar del sitio**; si no, elegí la carpeta que los contiene o los dos archivos (en el celular, con el selector de archivos). Quedan guardados en el navegador (IndexedDB) y no hace falta volver a cargarlos.
 
 El de inglés trae definiciones y sinónimos de WordNet. El de español trae sinónimos de OpenThesaurus-es y sentidos del Multilingual Central Repository, con las definiciones de cada sentido en inglés. Fuentes y licencias en [NOTICE.md](NOTICE.md).
 
@@ -78,6 +91,7 @@ El de inglés trae definiciones y sinónimos de WordNet. El de español trae sin
   - **DOCX** (Word, LibreOffice, Google Docs): obra, capítulo o bloque; tipografía, tamaño, interlineado, página (A4, Carta, A5), márgenes, párrafos con sangría o separados, justificado, portada, capítulos en página nueva y números de página.
   - **PDF**, mediante el diálogo de impresión del navegador.
   - **EPUB 3**, con autor y portada generada o propia. Para Kindle, Send to Kindle acepta EPUB.
+  - **Proyecto completo (.zip)**, para pasarlo a otro equipo o guardarlo como copia.
 
 ### Atajos
 
@@ -116,6 +130,7 @@ Cada versión tiene su commit y su tag; `tesela.html` es siempre el de ese commi
 - **v4.0:** Vista Tiempo (Alt+5) con tres modos: Arcos (saltos temporales y menciones dibujados como arcos), Dos ejes (orden de lectura frente a orden de la historia) y Orden de la historia. Momentos por escena, con fechas o expresiones relativas («tres años antes», «al día siguiente»).
 - **v5.0:** Lector en voz alta (Alt+L) por bloque, capítulo u obra, con resaltado de la frase que se lee. Voz por idioma (prefiere voces locales), velocidad y tono ajustables.
 - **v6.0:** «--» se convierte en raya mientras se escribe. Diccionario y sinónimos sin conexión, en español e inglés (archivos aparte en dic/); panel con Shift+F7 o Alt+S. Exportar a EPUB 3.
+- **v8.0:** Funciona en el celular: barra compacta con menú ⋯, índice deslizable, arrastre táctil, Mapa y Tiempo con pellizco y paneles a pantalla completa. Proyectos guardados en el navegador cuando no hay acceso a carpetas, y exportar e importar el proyecto completo como .zip. Se puede abrir desde GitHub Pages e instalar como app sin conexión (manifest y service worker). Diccionarios descargables desde el sitio. El botón de inicio pasa a «Empezar un proyecto nuevo…».
 - **v7.0:** Buscar y reemplazar en toda la obra (Ctrl+F, Ctrl+H). Importar DOCX, Markdown o texto plano. Copia de seguridad automática en otra carpeta. Estado por bloque (idea, borrador, revisado, final). Revisor tipográfico y de estilo sin IA (Alt+R). Modo foco (Ctrl+Shift+F). Se suman las fuentes modulares (src/), las pruebas (tests/), las herramientas (tools/) y el script de armado (build.mjs).
 
 ## Cómo está armado el código
@@ -135,15 +150,19 @@ src/
 ├── review.js             reglas del revisor
 ├── importer.js           importación DOCX/MD/TXT
 ├── app.js                interfaz principal (expone EN.ui y EN.app)
-└── ui-*.js               paneles: versiones, exportar, mapa, tiempo, lector, diccionario,
-                          búsqueda, importar, copias, revisor, foco
+├── ui-*.js               paneles: versiones, exportar, mapa, tiempo, lector, diccionario,
+│                         búsqueda, importar, copias, revisor, foco
+├── ui-portable.js        celular: proyectos en el navegador, .zip, menú ⋯, instalación como app
+└── sw.js                 plantilla del service worker (build.mjs lo copia a la raíz con la versión)
+index.html, manifest.webmanifest, sw.js, icons/   para GitHub Pages e instalar como app
 vendor/
 ├── editor-lib.min.js     TipTap 3 + tiptap-markdown + markdown-it + ProseMirror + fflate + d3-force
 │                         (esbuild desde editor-lib.entry.js)
 └── Sortable.min.js       SortableJS 1.15.7 (arrastre)
 dic/                      diccionarios y listas de frecuencia
-tools/                    build_dicts.py y build_freq.py: arman dic/ a partir de las fuentes originales
+tools/                    build_dicts.py y build_freq.py arman dic/; make_icons.py arma icons/
 tests/run.mjs             pruebas con jsdom
+tests/mobile.mjs          pruebas en Chrome real con pantalla de teléfono (táctil, sin carpetas)
 ```
 
 Los módulos de `src/` sin DOM (núcleo) se separan de la interfaz, y todos cuelgan del objeto global `EN`.
@@ -154,9 +173,11 @@ Los módulos de `src/` sin DOM (núcleo) se separan de la interfaz, y todos cuel
 node build.mjs                                 # genera tesela.html
 npm install --prefix /tmp/deps jsdom           # una vez
 node tests/run.mjs /tmp/deps/node_modules      # corre las pruebas
+npm install --prefix /tmp/deps2 puppeteer-core @sparticuz/chromium   # una vez
+node tests/mobile.mjs /tmp/deps2/node_modules  # pruebas de celular en Chrome real
 ```
 
-Requiere Node 18 o superior. Las fuentes corresponden al estado de v7.0; las versiones anteriores se conservan solo como HTML armado.
+Requiere Node 18 o superior. Las fuentes corresponden a la última versión; las versiones anteriores se conservan solo como HTML armado.
 
 ## Licencia
 

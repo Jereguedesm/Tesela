@@ -14,7 +14,8 @@
    * Los diccionarios van en dos archivos aparte (tesela-dic-es.json.gz y tesela-dic-en.json.gz):
    * se eligen una vez y quedan guardados en el navegador (IndexedDB), sin internet. */
   const bytes = {};
-  function decode(u8) { return JSON.parse(window.ENLib.strFromU8(window.ENLib.gunzipSync(u8))); }
+  // .json.gz, o el JSON ya descomprimido (algunos servidores lo descomprimen al bajarlo)
+  function decode(u8) { const gz = u8[0] === 0x1f && u8[1] === 0x8b; return JSON.parse(window.ENLib.strFromU8(gz ? window.ENLib.gunzipSync(u8) : u8)); }
   D.setLoader(lang => bytes[lang] ? decode(bytes[lang]) : null);
   const DB = {
     open() {
@@ -63,6 +64,23 @@
     if (!found.length) { U.alertModal('No encontré los diccionarios', 'En «' + escapeHTML(dir.name) + '» no hay archivos tesela-dic-es.json.gz ni tesela-dic-en.json.gz. Elegí la carpeta donde descargaste Tesela.'); return []; }
     return installFiles(found);
   }
+  // Servida desde la web (GitHub Pages): baja los diccionarios de la carpeta dic/ del mismo sitio
+  async function fetchFromSite(btn) {
+    const miss = ['es', 'en'].filter(l => !D.has(l));
+    if (btn) { btn.disabled = true; btn.textContent = 'Descargando…'; }
+    const done = [], bad = [];
+    for (const l of miss) {
+      try {
+        const r = await fetch('dic/tesela-dic-' + l + '.json.gz', { cache: 'force-cache' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        done.push(await installBytes(new Uint8Array(await r.arrayBuffer())));
+      } catch (e) { bad.push(l + ': ' + e.message); }
+    }
+    if (done.length) U.toast('Diccionario instalado: ' + done.map(l => l === 'es' ? 'español' : 'inglés').join(' y '));
+    if (bad.length) U.alertModal('No se pudo descargar', 'Sin conexión o el sitio no tiene la carpeta dic/. Podés elegir los archivos a mano.<br>' + bad.map(escapeHTML).join('<br>'));
+    if (st.open) show(($('#dictQ') && $('#dictQ').value.trim()) || (st.target && st.target.text) || '');
+    return done;
+  }
   async function pickFolder() {
     try { const d = await window.showDirectoryPicker({ id: 'tesela-app', mode: 'read' }); return await installFolder(d); }
     catch (e) { if (e && e.name !== 'AbortError') U.alertModal('No se pudo abrir la carpeta', escapeHTML(e.message)); return []; }
@@ -71,8 +89,9 @@
     const miss = ['es', 'en'].filter(l => !D.has(l));
     return '<div class="dict-install"><p>Falta instalar ' + miss.map(l => '<b>tesela-dic-' + l + '.json.gz</b>').join(' y ') +
       '. Están en la carpeta «Tesela» de tu Drive, junto a la app. Se cargan una sola vez: quedan guardados en este navegador y funcionan sin internet.</p>' +
-      (window.showDirectoryPicker ? '<button class="primary dict-folder">Elegir la carpeta de Tesela…</button> ' : '') +
-      '<button class="dict-pick' + (window.showDirectoryPicker ? '' : ' primary') + '">' + (window.showDirectoryPicker ? 'o los archivos' : 'Elegir archivos…') + '</button><input class="dict-file" type="file" accept=".gz,application/gzip" multiple hidden></div>';
+      (/^https?:$/.test(location.protocol) ? '<button class="primary dict-web">Descargar del sitio (' + (miss.length === 2 ? '8' : miss[0] === 'es' ? '2,8' : '5,4') + ' MB)</button> ' : '') +
+      (window.showDirectoryPicker ? '<button class="' + (/^https?:$/.test(location.protocol) ? '' : 'primary ') + 'dict-folder">Elegir la carpeta de Tesela…</button> ' : '') +
+      '<button class="dict-pick' + (window.showDirectoryPicker ? '' : ' primary') + '">' + (window.showDirectoryPicker ? 'o los archivos' : 'Elegir archivos…') + '</button><input class="dict-file" type="file" accept=".gz,application/gzip,application/x-gzip,application/octet-stream" multiple hidden></div>';
   }
 
   const WORD_CH = /[\p{L}\p{M}'’-]/u;
@@ -187,6 +206,7 @@
     const pick = $('.dict-pick', box);
     if (pick) { const fi = $('.dict-file', box); pick.addEventListener('click', () => fi.click()); fi.addEventListener('change', () => installFiles(fi.files)); }
     const fold = $('.dict-folder', box); if (fold) fold.addEventListener('click', pickFolder);
+    const web = $('.dict-web', box); if (web) web.addEventListener('click', () => fetchFromSite(web));
     $$('.dict-syn', box).forEach(b => {
       b.addEventListener('click', () => replaceWith(b.dataset.w));
       b.addEventListener('contextmenu', ev => { ev.preventDefault(); st.target = null; show(b.dataset.w); });
@@ -232,5 +252,5 @@
   }
   bind();
   U.drawers.dict = () => close();
-  EN.ui.dict = { ready, installBytes, installFiles, installFolder, pickFolder, open, close, toggle, wordAt, matchCase, replaceWith, state: st, refreshFromCursor };
+  EN.ui.dict = { ready, installBytes, installFiles, installFolder, pickFolder, fetchFromSite, open, close, toggle, wordAt, matchCase, replaceWith, state: st, refreshFromCursor };
 })();

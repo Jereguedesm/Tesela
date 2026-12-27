@@ -2,7 +2,10 @@
 <html lang="es" data-theme="blanco">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#56577E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tesela">
 <title>Tesela</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%273%27 y=%273%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27/%3E%3Crect x=%2717%27 y=%273%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.55%27/%3E%3Crect x=%273%27 y=%2717%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.75%27/%3E%3Crect x=%2717%27 y=%2717%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.35%27/%3E%3C/svg%3E">
 <style>
@@ -618,6 +621,83 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
 .focus-bar[hidden] { display: none; }
 @media print { .rv { text-decoration: none !important; background: none !important; } }
 
+/* ---------- v8: celular y pantallas táctiles ---------- */
+.view-select, #btnMore { display: none; }
+.more-menu { position: fixed; top: 50px; right: 6px; z-index: 90; min-width: 230px; max-width: calc(100vw - 12px); background: var(--sheet); color: var(--ink); border: 1px solid var(--line); border-top: 3px solid var(--brand); border-radius: 10px; box-shadow: 0 12px 34px rgba(0,0,0,.28); padding: 4px; display: flex; flex-direction: column; font-family: var(--ui-font); }
+.more-menu button { border: none; background: transparent; color: var(--ink); text-align: left; padding: 11px 12px; border-radius: 7px; font-size: 15px; }
+.more-menu button:active, .more-menu button:hover { background: var(--hover); }
+.more-foot { padding: 8px 12px 6px; font-size: 12px; color: var(--ink-muted); border-top: 1px solid var(--line); margin-top: 2px; }
+@media (max-width: 760px) {
+  #workspace[data-view="mapa"] #main, #workspace[data-view="tiempo"] #main, #workspace.no-sidebar[data-view="mapa"] #main, #workspace.no-sidebar[data-view="tiempo"] #main { grid-template-columns: minmax(0, 1fr); }
+  #topbar { flex-wrap: nowrap; gap: 4px; padding: 4px 6px; }
+  #topbar .views, #topbar .spacer, #wordsTotal { display: none; }
+  .view-select { display: inline-block; flex: none; background: var(--chrome-hover); color: var(--chrome-ink); border: 1px solid var(--chrome-border); border-radius: 7px; font-size: 14px; padding: 7px 4px; max-width: 108px; }
+  .view-select option { color: #1f1f24; background: #fff; }
+  #projTitle { flex: 1 1 auto; min-width: 0; width: auto; font-size: 15px; }
+  .save-status { font-size: 0; gap: 0; flex: none; }
+  .save-status::before { width: 10px; height: 10px; }
+  #btnRead, #btnVersions, #btnExport, #btnTrash, #btnSettings, #btnHelp, #btnClose { display: none !important; }
+  #btnMore { display: inline-flex; align-items: center; justify-content: center; font-size: 20px; }
+  #btnSearch span { display: none; }
+  #topbar button { min-height: 38px; min-width: 38px; flex: none; }
+  .brand-home { padding: 0 4px; }
+  #banner { font-size: 13px; }
+  .toolbar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .toolbar button { min-width: 40px; height: 40px; flex: none; }
+  .toolbar select { flex: none; }
+  .ed-head { flex-wrap: wrap; gap: 6px 10px; margin-bottom: 12px; }
+  #blockTitle { flex: 1 1 100%; }
+  .col-handle { display: none; }
+  .column { max-width: none; }
+  .dict-panel { width: 100%; border-left: none; box-shadow: none; z-index: 25; font-size: 15px; }
+  .dict-syn { padding: 5px 12px; font-size: 15px; }
+  .sr-actions button, .dict-langs button { padding: 7px 10px; font-size: 14px; }
+  .sr-hit, .rv-item { padding: 10px 6px; }
+  #editorPane.dict-open .scroller { padding-right: 0; }
+  #modalBack { padding: 8px; align-items: flex-start; }
+  .modal, .modal.wide { width: 100% !important; max-width: 100% !important; max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px; }
+  .settings-grid, .export-grid, .import-grid { grid-template-columns: 1fr; gap: 2px 0; }
+  .settings-grid > label { margin-top: 10px; font-weight: 600; }
+  .modal-actions { flex-wrap: wrap; }
+  .modal-actions button { padding: 9px 14px; }
+  .ed-foot { min-height: 40px; }
+  .ed-foot button { padding: 6px 12px; font-size: 14px; }
+  #btnBlockVersions { display: none; }
+  .block { padding: 8px 6px; }
+  .ch-head { padding-top: 6px; padding-bottom: 6px; }
+  .side-head button, .side-filter button, .side-filter select { min-height: 36px; }
+  .g-panel { top: auto; left: 6px; right: 6px; bottom: 6px; width: auto; max-height: 58%; }
+  #gSearch { width: 130px; }
+  .graph-toolbar, .tl-toolbar { gap: 6px; padding: 6px; }
+  .g-hint { display: none; }
+  .tl-ch, .tl-key, .tl-warn { display: none; }
+  .tl-when { width: 110px; }
+  .tl-handle { padding: 6px; font-size: 18px; }
+  .reader { bottom: 8px; }
+  .reader button { min-width: 40px; height: 40px; }
+  .focus-bar { left: 8px; right: 8px; flex-wrap: wrap; justify-content: center; gap: 8px 14px; font-size: 13px; opacity: 1; }
+  body.focus-mode #editorWrap { padding-top: 30vh; padding-bottom: 50vh; }
+  .wiki-ac { max-width: calc(100vw - 16px); }
+  .start-links { gap: 10px 18px; }
+  .start-links .link-btn { padding: 8px 0; font-size: 15px; }
+}
+/* Sin mouse: las acciones de cada fila se ven en la fila activa, y los puntos de estado son más fáciles de tocar */
+@media (hover: none) {
+  .block.active .row-actions, .ch-head .row-actions { display: inline-flex; }
+  #sidebar .row-actions button { padding: 4px 8px; font-size: 15px; }
+  .st-dot { width: 14px; height: 14px; margin-right: 8px; }
+  .rc-remove { opacity: .8; }
+  .drag-chosen { box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+}
+@media (min-width: 761px) and (max-width: 1440px) { #topbar .icon-btn span { display: none; } #topbar { gap: 6px; } }
+@media (min-width: 761px) { #projTitle { flex: 0 1 220px; min-width: 9ch; } }
+@media (min-width: 761px) and (max-width: 1280px) { #wordsTotal, #btnTrash, #btnHelp { display: none; } #btnMore { display: inline-flex; align-items: center; } }
+@media (min-width: 761px) and (max-width: 1060px) { #btnVersions, #btnExport, #btnClose { display: none; } .views button { padding-left: 8px; padding-right: 8px; } }
+@media (min-width: 761px) { #topbar { flex-wrap: nowrap; } #topbar > * { flex-shrink: 0; } #topbar #projTitle { flex-shrink: 1; } }
+@media (min-width: 761px) and (max-width: 920px) { .brand-home span { display: none; } .save-status { font-size: 0; gap: 0; } .save-status::before { width: 10px; height: 10px; } }
+#unsupported.warn { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+
 </style>
 </head>
 <body>
@@ -628,32 +708,34 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
     <div class="start-mosaic" id="startMosaic" aria-hidden="true"></div>
     <div class="brand-text">
       <div class="brand-row"><svg class="logo big" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".75"/><rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".35"/></svg><h1>Tesela</h1></div>
-      <p class="tagline">Escribí tu novela en bloques y ordenala arrastrando.</p>
-      <p class="brand-meta">Editor de novelas · versión 7.0 · funciona sin internet</p>
+      <p class="tagline">Escribí en bloques y ordenalos arrastrando.</p>
+      <p class="brand-meta">Editor de textos y proyectos de escritura · versión 8.0 · funciona sin internet</p>
     </div>
   </section>
   <section class="start-main">
     <div class="start-inner">
       <div id="unsupported" class="warn" hidden>
-        Este navegador no permite abrir carpetas del disco, así que no puede guardar.
-        Usá <b>Edge</b> o <b>Chrome</b> de escritorio.
-        En <b>Brave</b>: abrí <code>brave://flags/#file-system-access-api</code>, activalo y reiniciá el navegador.
-        <b>Firefox</b> no lo soporta. Igual podés probar Tesela sin guardar.
+        Este navegador no deja abrir carpetas del disco, así que tus proyectos se guardan <b>dentro del navegador</b>.
+        Para pasarlos a la PC o a otro equipo, exportalos como .zip (Exportar → Proyecto completo) y abrilos allá con «Importar un proyecto (.zip)».
       </div>
-      <h2 class="start-h">Tus novelas</h2>
+      <h2 class="start-h">Tus proyectos</h2>
       <div id="recentGrid" class="recent-grid"></div>
-      <div id="recentEmpty" class="recent-empty" hidden>Todavía no abriste ninguna novela desde acá. Elegí su carpeta, o una carpeta vacía para empezar una nueva.</div>
+      <div id="recentEmpty" class="recent-empty" hidden>Todavía no abriste ningún proyecto desde acá. Elegí su carpeta, o una carpeta vacía para empezar uno nuevo.</div>
+      <h2 class="start-h" id="browserH" hidden>En este navegador</h2>
+      <div id="browserGrid" class="recent-grid"></div>
       <div class="start-links">
         <button id="btnOpen" class="link-btn">Abrir una carpeta…</button>
-        <button id="btnNew" class="link-btn">Empezar una novela nueva…</button>
+        <button id="btnNew" class="link-btn">Empezar un proyecto nuevo…</button>
+        <button id="btnImportZip" class="link-btn">Importar un proyecto (.zip)…</button>
         <button id="btnDemo" class="link-btn">Probar sin guardar</button>
       </div>
       <div id="startError"></div>
       <div class="start-foot">
         <details class="start-help">
-          <summary>Cómo se guarda tu novela</summary>
-          <p>Cada novela vive en su propia carpeta, por ejemplo <code>Documentos\Novelas\Mi novela</code>. El navegador no deja elegir carpetas del sistema ni la raíz de Documentos o del Escritorio.</p>
+          <summary>Cómo se guardan tus proyectos</summary>
+          <p>En la PC (Edge o Chrome), cada proyecto vive en su propia carpeta, por ejemplo <code>Documentos\Novelas\Mi novela</code>. El navegador no deja elegir carpetas del sistema ni la raíz de Documentos o del Escritorio.</p>
           <p>Adentro van <code>project.json</code> (el orden y los títulos), <code>bloques\</code> (un archivo .md por bloque), <code>.versiones\</code> y <code>.papelera\</code>. Para hacer una copia de seguridad, copiá la carpeta entera.</p>
+          <p>En el celular (y en navegadores sin acceso a carpetas), el proyecto se guarda dentro del navegador con el mismo formato. «Exportar → Proyecto completo (.zip)» lo saca en un archivo, y «Importar un proyecto (.zip)» lo abre en otro equipo, en una carpeta o en el navegador.</p>
         </details>
         <div class="start-theme" id="startTheme" aria-label="Hoja"></div>
       </div>
@@ -667,6 +749,9 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
     <button id="btnSidebar" class="icon" title="Mostrar u ocultar el índice (Alt+B)">☰</button>
     <button id="brandHome" class="brand-home" title="Volver al inicio (guarda todo antes)"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".75"/><rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".35"/></svg><span>Tesela</span></button>
     <input id="projTitle" type="text" spellcheck="false" title="Título de la obra">
+    <select id="viewSelect" class="view-select" aria-label="Vista">
+      <option value="editor">Editor</option><option value="split">Dividida</option><option value="compiled">Texto final</option><option value="mapa">Mapa</option><option value="tiempo">Tiempo</option>
+    </select>
     <nav class="views" aria-label="Vista">
       <button data-view="editor" title="Alt+1">Editor</button>
       <button data-view="split" title="Alt+2">Dividida</button>
@@ -679,6 +764,7 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
     <span id="saveStatus" class="save-status" data-state="saved"></span>
     <button id="btnSearch" class="icon-btn" title="Buscar y reemplazar en toda la obra (Ctrl+F · Ctrl+H)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span>Buscar</span></button>
     <button id="btnRead" class="icon-btn" title="Leer en voz alta (Alt+L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg><span>Leer</span></button>
+    <button id="btnMore" class="icon" title="Más opciones" aria-haspopup="menu">⋯</button>
     <button id="btnVersions" title="Versiones guardadas de la obra, los capítulos y los bloques">Versiones</button>
     <button id="btnExport" title="Exportar a Word (DOCX), PDF o EPUB (Alt+E)">Exportar</button>
     <button id="btnTrash" title="Bloques borrados">Papelera</button>
@@ -704,7 +790,7 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
           <option value="final">Final</option>
           <option value="none">Sin estado</option>
         </select>
-        <button id="btnStatusSummary" class="icon" title="Resumen de la obra por estado">◔</button>
+        <button id="btnStatusSummary" class="icon" title="Resumen de la obra por estado" aria-label="Resumen por estado"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 8V1.5A6.5 6.5 0 0 1 14.5 8z" fill="currentColor"/></svg></button>
         <span class="spacer"></span>
         <button id="btnImport" title="Importar DOCX, Markdown o texto">Importar</button>
       </div>
@@ -1089,6 +1175,7 @@ ${n.innerHTML}
     }
     async ensureDir(dir) { const parts = splitPath(dir); for (let i = 1; i <= parts.length; i++) this.dirs.add(parts.slice(0, i).join('/')); }
     async isEmpty() { return this.files.size === 0 && this.dirs.size === 0; }
+    async listAll() { return [...this.files.keys()].sort(); }
   }
 
   class FSAStore {
@@ -1135,9 +1222,85 @@ ${n.innerHTML}
     async isEmpty() { for await (const _k of this.root.keys()) return false; return true; }
     async queryPermission() { return this.root.queryPermission ? this.root.queryPermission({ mode: 'readwrite' }) : 'granted'; }
     async requestPermission() { return this.root.requestPermission ? this.root.requestPermission({ mode: 'readwrite' }) : 'granted'; }
+    async listAll() {
+      const out = [];
+      const walk = async (d, pre) => { for await (const [name, h] of d.entries()) { if (h.kind === 'file') out.push(pre + name); else await walk(h, pre + name + '/'); } };
+      await walk(this.root, '');
+      return out.sort();
+    }
   }
+
+  /* ---------- Proyectos guardados en el navegador (IndexedDB) ----------
+   * Para celulares y navegadores sin acceso a carpetas. Mismo formato que en disco:
+   * cada archivo del proyecto es una entrada «id␀ruta» con su texto. */
+  const BDB = {
+    name: 'tesela-navegador', db: null,
+    open() {
+      if (this.db) return Promise.resolve(this.db);
+      return new Promise((res, rej) => {
+        if (!global.indexedDB) return rej(new Error('Este navegador no tiene IndexedDB.'));
+        const rq = global.indexedDB.open(this.name, 1);
+        rq.onupgradeneeded = () => { const db = rq.result; db.createObjectStore('files'); db.createObjectStore('projects', { keyPath: 'id' }); };
+        rq.onsuccess = () => { this.db = rq.result; this.db.onversionchange = () => { this.db.close(); this.db = null; }; res(this.db); };
+        rq.onerror = () => rej(rq.error);
+      });
+    },
+    async tx(stores, mode, fn) {
+      const db = await this.open();
+      return new Promise((res, rej) => {
+        const t = db.transaction(stores, mode); let out;
+        Promise.resolve(fn(t, v => { out = v; })).catch(rej);
+        t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Operación cancelada'));
+      });
+    },
+    req(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+  };
+  class IDBStore {
+    constructor(id, name) { this.id = id; this.name = name || id; this.browser = true; }
+    key(path) { return this.id + '\u0000' + splitPath(path).join('/'); }
+    range() { return global.IDBKeyRange.bound(this.id + '\u0000', this.id + '\u0000\uffff'); }
+    async readText(path) { const db = await BDB.open(); const v = await BDB.req(db.transaction('files').objectStore('files').get(this.key(path))); return v == null ? null : v; }
+    async writeText(path, text) { await BDB.tx(['files'], 'readwrite', t => { t.objectStore('files').put(String(text), this.key(path)); }); }
+    async remove(path) { await BDB.tx(['files'], 'readwrite', t => { t.objectStore('files').delete(this.key(path)); }); }
+    async listAll() {
+      const db = await BDB.open();
+      const keys = await BDB.req(db.transaction('files').objectStore('files').getAllKeys(this.range()));
+      const pre = this.id.length + 1;
+      return keys.map(k => k.slice(pre)).sort();
+    }
+    async list(dir) {
+      const pre = splitPath(dir).join('/'); const p = pre ? pre + '/' : '';
+      return (await this.listAll()).filter(k => k.startsWith(p) && !k.slice(p.length).includes('/')).map(k => k.slice(p.length));
+    }
+    async ensureDir() {}
+    async isEmpty() { return (await this.listAll()).length === 0; }
+    async writeAll(files) { await BDB.tx(['files'], 'readwrite', t => { const os = t.objectStore('files'); for (const [path, text] of Object.entries(files)) os.put(String(text), this.key(path)); }); }
+  }
+  const BrowserProjects = {
+    async list() { const db = await BDB.open(); const all = await BDB.req(db.transaction('projects').objectStore('projects').getAll()); return all.sort((a, b) => String(b.modified || '').localeCompare(String(a.modified || ''))); },
+    async get(id) { const db = await BDB.open(); return BDB.req(db.transaction('projects').objectStore('projects').get(id)); },
+    async put(meta) { await BDB.tx(['projects'], 'readwrite', t => { t.objectStore('projects').put(meta); }); return meta; },
+    async create(title) {
+      const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const meta = { id, title: title || 'Sin título', created: nowISO(), modified: nowISO(), words: 0 };
+      await this.put(meta);
+      try { if (global.navigator && navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (_) {}
+      return { meta, store: new IDBStore(id, meta.title) };
+    },
+    store(meta) { return new IDBStore(meta.id, meta.title); },
+    // Borra el proyecto y todos sus archivos del navegador (no se puede deshacer)
+    async destroy(id) {
+      await BDB.tx(['files', 'projects'], 'readwrite', t => {
+        t.objectStore('files').delete(global.IDBKeyRange.bound(id + '\u0000', id + '\u0000\uffff'));
+        t.objectStore('projects').delete(id);
+      });
+    },
+    available() { return !!global.indexedDB; }
+  };
   EN.MemoryStore = MemoryStore;
   EN.FSAStore = FSAStore;
+  EN.IDBStore = IDBStore;
+  EN.BrowserProjects = BrowserProjects;
 
   /* ---------- Modelo de datos ----------
    * project.json:
@@ -2948,7 +3111,7 @@ ${n.innerHTML}
 (function () {
   'use strict';
   const EN = window.EN;
-  EN.VERSION = '7.0';
+  EN.VERSION = '8.0';
   const { Model, Persist, Compile, Saver, PATHS } = EN;
   const { countWords, escapeHTML, fmtNum } = EN.util;
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -2990,7 +3153,7 @@ ${n.innerHTML}
   };
   const P = () => S.project;
   // Ganchos: los módulos de versiones y exportación se enganchan acá.
-  const hooks = { open: [], leaveBlock: [], close: [], change: [], selection: [], lang: [], editor: [] };
+  const hooks = { open: [], leaveBlock: [], close: [], change: [], selection: [], lang: [], editor: [], saved: [], start: [] };
   // Extensiones extra del editor que agregan los módulos (revisor, modo foco): funciones que devuelven una extensión TipTap
   const editorExtensions = [];
   function changedHook() { for (const fn of hooks.change) { try { fn(); } catch (e) { console.warn(e); } } }
@@ -3056,14 +3219,15 @@ ${n.innerHTML}
 
   function onSaveStatus(state, info) {
     const el = $('#saveStatus');
-    if (S.memory) { el.dataset.state = 'memory'; el.textContent = 'Modo prueba · no se guarda en disco'; return; }
+    if (S.memory) { el.dataset.state = 'memory'; el.textContent = 'Modo prueba'; el.title = 'Modo prueba: no se guarda'; return; }
     el.dataset.state = state;
     if (state === 'saved') {
       const t = info instanceof Date ? info : null;
       el.textContent = t ? 'Guardado ' + t.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : 'Guardado';
-      el.title = 'Todo guardado en la carpeta del proyecto';
+      el.title = S.browser ? 'Todo guardado en este navegador' : 'Todo guardado en la carpeta del proyecto';
       hideBanner('error');
       touchRecent(false);
+      for (const fn of hooks.saved) { try { fn(); } catch (e) { console.warn(e); } }
     } else if (state === 'pending') { el.textContent = 'Cambios sin guardar…'; el.title = ''; }
     else if (state === 'saving') { el.textContent = 'Guardando…'; }
     else if (state === 'error') {
@@ -3071,7 +3235,7 @@ ${n.innerHTML}
       const btns = [['Reintentar ahora', () => flushAll()]];
       if (S.fsa) btns.push(['Reautorizar carpeta', async () => { try { await S.store.requestPermission(); } catch (_) {} flushAll(); }]);
       btns.push(['Descargar copia de emergencia', emergencyDownload]);
-      showBanner('error', '<b>No se pudo guardar en el disco</b> (' + escapeHTML(info && info.message ? info.message : 'error desconocido') + '). Tu texto sigue acá, en memoria, y se reintenta solo. No cierres la pestaña hasta que diga «Guardado».', btns);
+      showBanner('error', '<b>No se pudo guardar ' + (S.browser ? 'en el navegador' : 'en el disco') + '</b> (' + escapeHTML(info && info.message ? info.message : 'error desconocido') + '). Tu texto sigue acá, en memoria, y se reintenta solo. No cierres la pestaña hasta que diga «Guardado».', btns);
     }
   }
   function emergencyDownload() {
@@ -3100,8 +3264,13 @@ ${n.innerHTML}
     if (EN.ui && EN.ui.graph) EN.ui.graph.readColors();
     if (EN.ui && EN.ui.timeline) EN.ui.timeline.readColors();
     $('#blockNotes').spellcheck = pr.spellcheck;
-    $('#workspace').classList.toggle('no-sidebar', !pr.sidebar);
+    $('#workspace').classList.toggle('no-sidebar', !sidebarShown());
   }
+
+  // Índice: en pantallas angostas flota sobre la hoja y arranca cerrado, sin tocar la preferencia de escritorio
+  const isNarrow = () => window.innerWidth <= 760;
+  function sidebarShown() { return isNarrow() ? !!S.sideNarrow : S.prefs.sidebar; }
+  function setSidebar(v) { if (isNarrow()) S.sideNarrow = !!v; else { S.prefs.sidebar = !!v; savePrefs(); } applyPrefs(); }
 
   /* ---------- Editor visual (TipTap / ProseMirror, guarda Markdown) ---------- */
   function destroyEditor() {
@@ -3431,7 +3600,7 @@ ${n.innerHTML}
     ).join('');
     if (S.statusFilter) setTimeout(applyStatusFilter, 0);
     if (!window.Sortable) return;
-    const common = { animation: 150, ghostClass: 'drop-ghost', chosenClass: 'drag-chosen', filter: '.row-actions button, .twisty, input', preventOnFilter: false, scroll: true, scrollSensitivity: 70, scrollSpeed: 12, bubbleScroll: true };
+    const common = { animation: 150, ghostClass: 'drop-ghost', chosenClass: 'drag-chosen', filter: '.row-actions button, .twisty, input, .st-dot', preventOnFilter: false, scroll: true, scrollSensitivity: 70, scrollSpeed: 12, bubbleScroll: true, delay: 280, delayOnTouchOnly: true, touchStartThreshold: 6, fallbackTolerance: 4 };
     S.sortables.push(window.Sortable.create(root, Object.assign({}, common, {
       group: 'chapters', handle: '.ch-head', draggable: '.chapter',
       // se difiere: SortableJS termina su limpieza antes de que se vuelva a dibujar el índice
@@ -3675,6 +3844,7 @@ ${n.innerHTML}
     S.prefs.view = v; if (v !== 'mapa' && v !== 'tiempo') S.prefs.lastTextView = v; savePrefs();
     $('#workspace').dataset.view = v;
     $$('.views button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+    const vs = $('#viewSelect'); if (vs && vs.value !== v) vs.value = v;
     acHide();
     if (prev === 'mapa' && v !== 'mapa' && EN.ui.graph) EN.ui.graph.hide();
     if (prev === 'tiempo' && v !== 'tiempo' && EN.ui.timeline) EN.ui.timeline.hide();
@@ -3792,6 +3962,7 @@ ${n.innerHTML}
     const list = supportsFSA() ? await getRecents() : [];
     $('#recentEmpty').hidden = list.length > 0 || !supportsFSA();
     $('.start-h').hidden = !supportsFSA();
+    for (const fn of hooks.start) { try { await fn(list); } catch (e) { console.warn(e); } }
     list.forEach((r, i) => {
       const card = document.createElement('div');
       card.className = 'recent-card' + (i === 0 ? ' first' : '');
@@ -3826,8 +3997,7 @@ ${n.innerHTML}
     applyPrefs();
     $('#startMosaic').innerHTML = mosaicSVG(14, 18, 20261227, 4);
     $('#unsupported').hidden = supportsFSA();
-    $('#btnOpen').disabled = !supportsFSA();
-    $('#btnNew').disabled = !supportsFSA();
+    $('#btnOpen').hidden = !supportsFSA();
     renderStartTheme();
     await renderStart();
   }
@@ -3864,7 +4034,7 @@ ${n.innerHTML}
   }
   function enterWorkspace(store, loaded, opts) {
     S.store = store; S.project = loaded.project; S.texts = loaded.texts;
-    S.memory = !!opts.memory; S.fsa = !!opts.fsa; S.current = null; S.collapsed = new Set();
+    S.memory = !!opts.memory; S.fsa = !!opts.fsa; S.browser = !!opts.browser; S.current = null; S.collapsed = new Set();
     S.saver = new Saver({ store, getProject: () => S.project, getText: textOf, onStatus: onSaveStatus, beforeFlush: syncEditorNow });
     recountAll();
     $('#start').hidden = true; $('#workspace').hidden = false;
@@ -4002,7 +4172,7 @@ ${n.innerHTML}
   function bind() {
     bindColumnHandles();
     $('#btnOpen').addEventListener('click', pickFolder);
-    $('#btnNew').addEventListener('click', pickFolder);
+    $('#btnNew').addEventListener('click', () => (supportsFSA() ? pickFolder() : EN.ui.newBrowserProject && EN.ui.newBrowserProject()));
     $('#btnDemo').addEventListener('click', () => openDemo().catch(e => startError(e.message)));
     $('#btnClose').addEventListener('click', closeProject);
     $('#btnSettings').addEventListener('click', settingsPanel);
@@ -4012,7 +4182,7 @@ ${n.innerHTML}
     $('#btnBlockVersions').addEventListener('click', () => S.current && EN.ui.openVersions && EN.ui.openVersions('bloque', S.current));
     $('#btnExport').addEventListener('click', () => EN.ui.openExport && EN.ui.openExport());
     $('#btnRead').addEventListener('click', () => EN.ui.reader && EN.ui.reader.open());
-    $('#btnSidebar').addEventListener('click', () => { S.prefs.sidebar = !S.prefs.sidebar; savePrefs(); applyPrefs(); });
+    $('#btnSidebar').addEventListener('click', () => setSidebar(!sidebarShown()));
     $('#btnAddChapter').addEventListener('click', () => actions.addChapter());
     $('#btnAddBlock').addEventListener('click', () => actions.addBlock(S.current));
     $('#btnCollapseAll').addEventListener('click', () => {
@@ -4080,7 +4250,7 @@ ${n.innerHTML}
       if (liEl && !e.target.closest('input')) {
         selectBlock(liEl.dataset.id);
         // En ventanas angostas el índice flota sobre la hoja: se oculta al elegir un bloque.
-        if (window.innerWidth <= 760 && S.prefs.sidebar) { S.prefs.sidebar = false; applyPrefs(); }
+        if (isNarrow() && sidebarShown()) setSidebar(false);
       }
     });
     outline.addEventListener('dblclick', e => {
@@ -4117,7 +4287,7 @@ ${n.innerHTML}
       else if (e.code === 'Digit5') { e.preventDefault(); setView('tiempo'); }
       else if (e.code === 'KeyV') { e.preventDefault(); if (EN.ui.openVersions) EN.ui.openVersions(S.current ? 'bloque' : 'obra', S.current || 'obra'); }
       else if (e.code === 'KeyE') { e.preventDefault(); if (EN.ui.openExport) EN.ui.openExport(); }
-      else if (e.code === 'KeyB') { e.preventDefault(); S.prefs.sidebar = !S.prefs.sidebar; savePrefs(); applyPrefs(); }
+      else if (e.code === 'KeyB') { e.preventDefault(); setSidebar(!sidebarShown()); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); if (e.shiftKey) actions.nudge(-1); else stepBlock(-1); }
       else if (e.key === 'ArrowDown') { e.preventDefault(); if (e.shiftKey) actions.nudge(1); else stepBlock(1); }
     }, true);
@@ -4135,10 +4305,10 @@ ${n.innerHTML}
     S, hooks, P, textOf, $, $$, openModal, closeModal, confirmModal, alertModal, toast, showBanner, hideBanner,
     syncEditorNow, destroyEditor, selectBlock, structureChanged, recountAll, updateTotals, renderCompiled, setView, currentResolver,
     plural, flushAll, applyPrefs, savePrefs, totalWords, FONTS, createEditorFor, editorExtensions,
-    drawers: {}, openingDrawer(name) { for (const [k, f] of Object.entries(EN.ui.drawers)) if (k !== name) { try { f(); } catch (_) {} } },
+    drawers: {}, isNarrow, sidebarShown, setSidebar, openingDrawer(name) { for (const [k, f] of Object.entries(EN.ui.drawers)) if (k !== name) { try { f(); } catch (_) {} } },
     renderOutline, updateCountsFor, updateLabel, scheduleCompiled, changedHook, STATUSES, statusName, setBlockStatus, statusSummary, statusPanel, applyStatusFilter, actions
   };
-  EN.app = { S, actions, chPx, touchRecent, renderStart, openStore, openDemo, selectBlock, setView, renderCompiled, syncEditorNow, flushAll, onCompiledDblClick, closeProject, applyPrefs, settingsPanel, helpPanel, trashPanel, runCmd };
+  EN.app = { supportsFSA, enterWorkspace, initStart, S, actions, chPx, touchRecent, renderStart, openStore, openDemo, selectBlock, setView, renderCompiled, syncEditorNow, flushAll, onCompiledDblClick, closeProject, applyPrefs, settingsPanel, helpPanel, trashPanel, runCmd };
 
   bind();
   initStart();
@@ -4493,7 +4663,7 @@ ${n.innerHTML}
     const radio = (name, val, label, cur) => '<label class="opt"><input type="radio" name="' + name + '" value="' + val + '"' + (cur === val ? ' checked' : '') + '> ' + label + '</label>';
     U.openModal('<h2>Exportar</h2><div class="settings-grid export-grid">' +
       '<label>Qué</label><div>' + radio('xScope', 'obra', 'Obra completa', o.scope) + (ch ? radio('xScope', 'capitulo', 'Capítulo «' + escapeHTML(ch.title) + '»', o.scope) + radio('xScope', 'bloque', 'Bloque actual', o.scope) : '') + '</div>' +
-      '<label>Formato</label><div>' + radio('xFormat', 'docx', 'Word (DOCX)', o.format) + radio('xFormat', 'pdf', 'PDF', o.format) + radio('xFormat', 'epub', 'EPUB (libro electrónico)', o.format) + '</div>' +
+      '<label>Formato</label><div>' + radio('xFormat', 'docx', 'Word (DOCX)', o.format) + radio('xFormat', 'pdf', 'PDF', o.format) + radio('xFormat', 'epub', 'EPUB (libro electrónico)', o.format) + radio('xFormat', 'zip', 'Proyecto completo (.zip)', o.format) + '</div>' +
       '<label class="x-epub" for="xAuthor">Autor</label><div class="x-epub"><input id="xAuthor" type="text" placeholder="Nombre que figura en el libro" value="' + escapeHTML(o.author || '') + '"></div>' +
       '<label class="x-epub">Portada</label><div class="x-epub">' + radio('xCover', 'generada', 'Generada con el título', o.coverMode || 'generada') + radio('xCover', 'imagen', 'Imagen propia (JPG o PNG)', o.coverMode) + ' <input id="xCoverFile" type="file" accept="image/jpeg,image/png"></div>' +
       '<label for="xFont">Tipografía</label><div><select id="xFont">' + fonts.map(f => '<option' + (f === o.font ? ' selected' : '') + '>' + escapeHTML(f) + '</option>').join('') + '</select> <input id="xSize" type="number" min="8" max="24" step="0.5" value="' + o.sizePt + '" style="width:70px"> pt</div>' +
@@ -4514,7 +4684,10 @@ ${n.innerHTML}
         $('#xCoverFile', box).hidden = o.coverMode !== 'imagen';
         o.titlePage = $('#xTitle', box).checked; o.chapterBreak = $('#xBreak', box).checked; o.pageNumbers = $('#xNum', box).checked;
         U.savePrefs();
-        $('#xHint', box).innerHTML = o.format === 'epub'
+        $$('.export-grid > label, .export-grid > div', box).forEach((el, i) => { if (i > 3 && !el.classList.contains('x-epub')) el.hidden = o.format === 'zip'; });
+        $('#xHint', box).innerHTML = o.format === 'zip'
+          ? 'Un .zip con la carpeta entera del proyecto (bloques, versiones, fichas, papelera). Sirve para pasarlo del celular a la PC o al revés: en el otro equipo, en el inicio, «Importar un proyecto (.zip)».'
+          : o.format === 'epub'
           ? 'EPUB 3 con índice, un archivo por capítulo, portada, metadatos e idioma de cada bloque. La tipografía se declara, pero muchos lectores usan la suya o dejan elegirla. Página, márgenes y números de página no se aplican. Para Kindle: mandalo con «Send to Kindle» (acepta EPUB).'
           : o.format === 'pdf'
           ? 'Se abre el diálogo de impresión: en «Destino» elegí <b>Guardar como PDF</b> y, en «Más opciones», desactivá <b>Encabezados y pies de página</b> del navegador. Los números de página que pone Tesela necesitan Chrome o Edge recientes.'
@@ -4524,6 +4697,7 @@ ${n.innerHTML}
       $('#xGo', box).addEventListener('click', async () => {
         read(); close(true);
         try {
+          if (o.format === 'zip') { await EN.ui.saveProjectZip(); return; }
           if (o.format === 'pdf') exportPdf(o);
           else if (o.format === 'epub') {
             const f = $('#xCoverFile', box).files && $('#xCoverFile', box).files[0];
@@ -4537,6 +4711,7 @@ ${n.innerHTML}
   }
 
   U.openExport = openExport;
+  U.saveBytes = saveBytes;
   EN.app.exportDocxBytes = o => X.buildDocx(targetProject(o.scope || 'obra'), U.textOf, Object.assign({}, X.DEFAULTS, o));
   EN.app.exportEpubBytes = o => EN.Epub.buildEpub(targetProject(o.scope || 'obra'), U.textOf, Object.assign({}, X.DEFAULTS, o));
   EN.app.exportEpub = (o, f) => exportEpub(Object.assign({}, X.DEFAULTS, o), f);
@@ -4782,7 +4957,19 @@ ${n.innerHTML}
   }
   function bindCanvas() {
     const c = st.canvas;
+    const ptrs = new Map(); // dedos apoyados: pellizco = zoom
+    const pinchInfo = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
     c.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch') {
+        const [x, y] = localXY(e); ptrs.set(e.pointerId, { x, y });
+        if (ptrs.size === 2) {
+          const d0 = st.drag; if (d0 && d0.mode === 'node' && d0.moved) { st.sim.alphaTarget(0); d0.node.pinned = true; savePositions(); }
+          const i = pinchInfo(); st.drag = { mode: 'pinch', d0: i.d, k0: st.k, wx: (i.cx - st.tx) / st.k, wy: (i.cy - st.ty) / st.k };
+          try { c.setPointerCapture(e.pointerId); } catch (_) {}
+          tip(null); return;
+        }
+        if (ptrs.size > 2) return;
+      }
       if (e.button !== 0) return;
       const [px, py] = localXY(e); const n = nodeAt(px, py);
       try { c.setPointerCapture(e.pointerId); } catch (_) {}
@@ -4793,8 +4980,17 @@ ${n.innerHTML}
     });
     c.addEventListener('pointermove', e => {
       const [px, py] = localXY(e);
+      if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: px, y: py });
       const d = st.drag;
+      if (d && d.mode === 'pinch') {
+        if (ptrs.size < 2) return;
+        const i = pinchInfo();
+        const k = Math.max(0.06, Math.min(4, d.k0 * i.d / d.d0));
+        st.k = k; st.tx = i.cx - d.wx * k; st.ty = i.cy - d.wy * k;
+        requestDraw(); return;
+      }
       if (!d) {
+        if (e.pointerType === 'touch') return;
         const n = nodeAt(px, py);
         if (n !== st.hover) { st.hover = n; requestDraw(); }
         c.style.cursor = n ? 'pointer' : 'grab';
@@ -4810,6 +5006,8 @@ ${n.innerHTML}
       } else if (d.mode === 'connect') { d.x = px; d.y = py; st.hover = nodeAt(px, py); requestDraw(); }
     });
     const end = e => {
+      ptrs.delete(e.pointerId);
+      if (st.drag && st.drag.mode === 'pinch') { if (!ptrs.size) st.drag = null; return; }
       const d = st.drag; st.drag = null; if (!d) return;
       const [px, py] = localXY(e);
       if (d.mode === 'node') {
@@ -5356,7 +5554,14 @@ ${n.innerHTML}
   function localXY(e) { const r = st.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   function bindCanvas() {
     const c = st.canvas;
+    const ptrs = new Map();
+    const pinchInfo = () => { const [a, b] = [...ptrs.values()]; return { d: Math.max(20, Math.abs(a.x - b.x)), cx: (a.x + b.x) / 2 }; };
     c.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch') {
+        const [x, y] = localXY(e); ptrs.set(e.pointerId, { x, y });
+        if (ptrs.size === 2) { const i = pinchInfo(); st.drag = { pinch: true, d0: i.d, k0: st.k, xw: toWorldX(i.cx) }; try { c.setPointerCapture(e.pointerId); } catch (_) {} tip(null); return; }
+        if (ptrs.size > 2) return;
+      }
       if (e.button !== 0) return;
       const [px] = localXY(e);
       try { c.setPointerCapture(e.pointerId); } catch (_) {}
@@ -5364,11 +5569,20 @@ ${n.innerHTML}
     });
     c.addEventListener('pointermove', e => {
       const [px, py] = localXY(e);
+      if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: px, y: py });
+      if (st.drag && st.drag.pinch) {
+        if (ptrs.size < 2) return;
+        const i = pinchInfo();
+        st.k = Math.max(1, Math.min(600, st.drag.k0 * i.d / st.drag.d0));
+        st.tx = i.cx - M - st.drag.xw * base() * st.k;
+        clampPan(); requestDraw(); return;
+      }
       if (st.drag) {
         if (Math.abs(px - st.drag.px) > 3) st.drag.moved = true;
         if (st.drag.moved) { st.tx = st.drag.tx0 + px - st.drag.px; c.style.cursor = 'grabbing'; requestDraw(); }
         return;
       }
+      if (e.pointerType === 'touch') return;
       const id = blockAt(px, py);
       const arc = id ? null : arcAt(px, py);
       if (id !== st.hover || arc !== st.hoverArc) { st.hover = id; st.hoverArc = arc; requestDraw(); }
@@ -5376,6 +5590,8 @@ ${n.innerHTML}
       tip(id ? blockTip(id) : arc ? arcTip(arc) : null, px, py);
     });
     const end = e => {
+      ptrs.delete(e.pointerId);
+      if (st.drag && st.drag.pinch) { if (!ptrs.size) st.drag = null; return; }
       const d = st.drag; st.drag = null; if (!d) return;
       c.style.cursor = 'grab';
       if (!d.moved) { const [px, py] = localXY(e); const id = blockAt(px, py); if (id) openBlock(id); }
@@ -5867,7 +6083,8 @@ ${n.innerHTML}
    * Los diccionarios van en dos archivos aparte (tesela-dic-es.json.gz y tesela-dic-en.json.gz):
    * se eligen una vez y quedan guardados en el navegador (IndexedDB), sin internet. */
   const bytes = {};
-  function decode(u8) { return JSON.parse(window.ENLib.strFromU8(window.ENLib.gunzipSync(u8))); }
+  // .json.gz, o el JSON ya descomprimido (algunos servidores lo descomprimen al bajarlo)
+  function decode(u8) { const gz = u8[0] === 0x1f && u8[1] === 0x8b; return JSON.parse(window.ENLib.strFromU8(gz ? window.ENLib.gunzipSync(u8) : u8)); }
   D.setLoader(lang => bytes[lang] ? decode(bytes[lang]) : null);
   const DB = {
     open() {
@@ -5916,6 +6133,23 @@ ${n.innerHTML}
     if (!found.length) { U.alertModal('No encontré los diccionarios', 'En «' + escapeHTML(dir.name) + '» no hay archivos tesela-dic-es.json.gz ni tesela-dic-en.json.gz. Elegí la carpeta donde descargaste Tesela.'); return []; }
     return installFiles(found);
   }
+  // Servida desde la web (GitHub Pages): baja los diccionarios de la carpeta dic/ del mismo sitio
+  async function fetchFromSite(btn) {
+    const miss = ['es', 'en'].filter(l => !D.has(l));
+    if (btn) { btn.disabled = true; btn.textContent = 'Descargando…'; }
+    const done = [], bad = [];
+    for (const l of miss) {
+      try {
+        const r = await fetch('dic/tesela-dic-' + l + '.json.gz', { cache: 'force-cache' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        done.push(await installBytes(new Uint8Array(await r.arrayBuffer())));
+      } catch (e) { bad.push(l + ': ' + e.message); }
+    }
+    if (done.length) U.toast('Diccionario instalado: ' + done.map(l => l === 'es' ? 'español' : 'inglés').join(' y '));
+    if (bad.length) U.alertModal('No se pudo descargar', 'Sin conexión o el sitio no tiene la carpeta dic/. Podés elegir los archivos a mano.<br>' + bad.map(escapeHTML).join('<br>'));
+    if (st.open) show(($('#dictQ') && $('#dictQ').value.trim()) || (st.target && st.target.text) || '');
+    return done;
+  }
   async function pickFolder() {
     try { const d = await window.showDirectoryPicker({ id: 'tesela-app', mode: 'read' }); return await installFolder(d); }
     catch (e) { if (e && e.name !== 'AbortError') U.alertModal('No se pudo abrir la carpeta', escapeHTML(e.message)); return []; }
@@ -5924,8 +6158,9 @@ ${n.innerHTML}
     const miss = ['es', 'en'].filter(l => !D.has(l));
     return '<div class="dict-install"><p>Falta instalar ' + miss.map(l => '<b>tesela-dic-' + l + '.json.gz</b>').join(' y ') +
       '. Están en la carpeta «Tesela» de tu Drive, junto a la app. Se cargan una sola vez: quedan guardados en este navegador y funcionan sin internet.</p>' +
-      (window.showDirectoryPicker ? '<button class="primary dict-folder">Elegir la carpeta de Tesela…</button> ' : '') +
-      '<button class="dict-pick' + (window.showDirectoryPicker ? '' : ' primary') + '">' + (window.showDirectoryPicker ? 'o los archivos' : 'Elegir archivos…') + '</button><input class="dict-file" type="file" accept=".gz,application/gzip" multiple hidden></div>';
+      (/^https?:$/.test(location.protocol) ? '<button class="primary dict-web">Descargar del sitio (' + (miss.length === 2 ? '8' : miss[0] === 'es' ? '2,8' : '5,4') + ' MB)</button> ' : '') +
+      (window.showDirectoryPicker ? '<button class="' + (/^https?:$/.test(location.protocol) ? '' : 'primary ') + 'dict-folder">Elegir la carpeta de Tesela…</button> ' : '') +
+      '<button class="dict-pick' + (window.showDirectoryPicker ? '' : ' primary') + '">' + (window.showDirectoryPicker ? 'o los archivos' : 'Elegir archivos…') + '</button><input class="dict-file" type="file" accept=".gz,application/gzip,application/x-gzip,application/octet-stream" multiple hidden></div>';
   }
 
   const WORD_CH = /[\p{L}\p{M}'’-]/u;
@@ -6040,6 +6275,7 @@ ${n.innerHTML}
     const pick = $('.dict-pick', box);
     if (pick) { const fi = $('.dict-file', box); pick.addEventListener('click', () => fi.click()); fi.addEventListener('change', () => installFiles(fi.files)); }
     const fold = $('.dict-folder', box); if (fold) fold.addEventListener('click', pickFolder);
+    const web = $('.dict-web', box); if (web) web.addEventListener('click', () => fetchFromSite(web));
     $$('.dict-syn', box).forEach(b => {
       b.addEventListener('click', () => replaceWith(b.dataset.w));
       b.addEventListener('contextmenu', ev => { ev.preventDefault(); st.target = null; show(b.dataset.w); });
@@ -6085,7 +6321,7 @@ ${n.innerHTML}
   }
   bind();
   U.drawers.dict = () => close();
-  EN.ui.dict = { ready, installBytes, installFiles, installFolder, pickFolder, open, close, toggle, wordAt, matchCase, replaceWith, state: st, refreshFromCursor };
+  EN.ui.dict = { ready, installBytes, installFiles, installFolder, pickFolder, fetchFromSite, open, close, toggle, wordAt, matchCase, replaceWith, state: st, refreshFromCursor };
 })();
 
 /* ===================================================================
@@ -6904,6 +7140,244 @@ ${n.innerHTML}
   U.hooks.close.push(() => exit());
   U.drawers.focus = () => {}; // entrar al foco cierra los paneles laterales; los paneles no sacan del foco
   EN.ui.focus = { enter, exit, toggle, state: st };
+})();
+
+/* ===================================================================
+ * Tesela — celular y portabilidad
+ * - Proyectos guardados en el navegador (IndexedDB) cuando no hay acceso a carpetas.
+ * - Exportar e importar el proyecto completo como .zip (PC ⇄ teléfono).
+ * - Menú «⋯» y selector de vista para pantallas angostas.
+ * - Instalación como app (manifest + service worker) cuando se sirve por https.
+ * =================================================================== */
+(function () {
+  'use strict';
+  const EN = window.EN, U = EN.ui, A = EN.app;
+  const { escapeHTML, fmtNum } = EN.util;
+  const S = U.S, $ = U.$, $$ = U.$$;
+  const BP = EN.BrowserProjects;
+  const safe = s => String(s || 'proyecto').replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 100) || 'proyecto';
+  const isTouch = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  /* ---------- Proyectos en el navegador ---------- */
+  let current = null; // meta del proyecto del navegador abierto
+  async function renderBrowserProjects() {
+    const grid = $('#browserGrid'); if (!grid) return;
+    grid.innerHTML = '';
+    let list = [];
+    try { list = BP.available() ? await BP.list() : []; } catch (_) { list = []; }
+    $('#browserH').hidden = !list.length;
+    // sin carpetas: «Tus proyectos» son los del navegador
+    if (!A.supportsFSA()) { $('#browserH').textContent = 'Tus proyectos'; $('#browserH').hidden = false; if (!list.length) grid.innerHTML = '<div class="recent-empty">Todavía no hay proyectos en este navegador. Empezá uno nuevo o importá un .zip exportado desde la PC.</div>'; }
+    list.forEach(m => {
+      const card = document.createElement('div');
+      card.className = 'recent-card'; card.tabIndex = 0; card.setAttribute('role', 'button');
+      card.innerHTML = '<div class="rc-tiles"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".75"/><rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".35"/></svg></div>' +
+        '<div class="rc-body"><div class="rc-title">' + escapeHTML(m.title || 'Sin título') + '</div>' +
+        '<div class="rc-meta">' + fmtNum(m.words || 0) + ' palabras · en este navegador</div>' +
+        '<div class="rc-date">' + (m.modified ? 'editado el ' + new Date(m.modified).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '</div></div>' +
+        '<button class="rc-remove" title="Borrar este proyecto del navegador">×</button>';
+      card.addEventListener('click', e => { if (e.target.closest('.rc-remove')) return; openBrowser(m); });
+      card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openBrowser(m); } });
+      card.querySelector('.rc-remove').addEventListener('click', async e => {
+        e.stopPropagation();
+        const ok = await U.confirmModal({ title: 'Borrar del navegador', body: 'Se borra «' + escapeHTML(m.title || 'Sin título') + '» de este navegador, con sus versiones. No se puede deshacer. Si querés conservarlo, abrilo y exportalo antes como .zip.', ok: 'Borrar', danger: true });
+        if (!ok) return;
+        await BP.destroy(m.id); renderBrowserProjects();
+      });
+      grid.appendChild(card);
+    });
+  }
+  async function openBrowser(meta) {
+    try { current = meta; await A.openStore(BP.store(meta), { browser: true }); }
+    catch (e) { current = null; U.alertModal('No se pudo abrir', escapeHTML(e.message || String(e))); }
+  }
+  function askTitle(title, label) {
+    return new Promise(resolve => {
+      U.openModal('<h2>' + title + '</h2><p><input id="npTitle" type="text" placeholder="Título del proyecto" autofocus></p><p class="hint">Se guarda dentro de este navegador. Para llevarlo a otro equipo: Exportar → Proyecto completo (.zip).</p>' +
+        '<div class="modal-actions"><button data-close="cancel">Cancelar</button><button class="primary" id="npOk">' + label + '</button></div>', (box, close) => {
+        const ok = () => { const v = $('#npTitle', box).value.trim() || 'Sin título'; close(true); resolve(v); };
+        $('#npOk', box).addEventListener('click', ok);
+        $('#npTitle', box).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+      }).then(v => { if (v !== true) resolve(null); });
+    });
+  }
+  async function newBrowserProject(title) {
+    if (!BP.available()) { U.alertModal('No se puede guardar', 'Este navegador no permite guardar datos. Probá con Chrome.'); return null; }
+    title = title || await askTitle('Proyecto nuevo', 'Crear');
+    if (!title) return null;
+    const { meta, store } = await BP.create(title);
+    await EN.Persist.init(store, title);
+    current = meta;
+    await A.openStore(store, { browser: true });
+    return meta;
+  }
+  let lastMeta = 0;
+  async function touchMeta(force) {
+    if (!S.browser || !current || !S.project) return;
+    if (!force && Date.now() - lastMeta < 15000) return;
+    lastMeta = Date.now();
+    try { current = Object.assign({}, current, { title: S.project.title || current.title, words: U.totalWords(), modified: new Date().toISOString() }); await BP.put(current); } catch (_) {}
+  }
+  U.hooks.saved.push(() => touchMeta(false));
+  U.hooks.open.push(() => { if (S.browser) touchMeta(true); });
+  U.hooks.close.push(async () => { if (S.browser) await touchMeta(true); current = null; });
+  U.hooks.start.push(() => renderBrowserProjects());
+
+  /* ---------- .zip del proyecto completo ---------- */
+  async function projectZip() {
+    U.syncEditorNow(); await U.flushAll();
+    const lib = window.ENLib;
+    const files = {};
+    const prefix = safe(S.project.title || S.store.name) + '/';
+    let paths;
+    if (S.store.listAll) paths = await S.store.listAll();
+    else paths = Object.keys(S.store.files || {});
+    for (const p of paths) {
+      const t = await S.store.readText(p);
+      if (t != null) files[prefix + p] = lib.strToU8(t);
+    }
+    if (!files[prefix + 'project.json']) files[prefix + 'project.json'] = lib.strToU8(JSON.stringify(S.project, null, 1));
+    return { bytes: lib.zipSync(files, { level: 6 }), name: safe(S.project.title || S.store.name) + '.zip', count: Object.keys(files).length };
+  }
+  async function deliver(bytes, name, mime) {
+    const canShare = isTouch() && navigator.canShare && window.File && (() => { try { return navigator.canShare({ files: [new File([bytes], name, { type: mime })] }); } catch (_) { return false; } })();
+    if (canShare) {
+      return U.openModal('<h2>Proyecto exportado</h2><p>«' + escapeHTML(name) + '» está listo. Podés guardarlo en Descargas o mandarlo directo a Drive u otra app.</p>' +
+        '<div class="modal-actions"><button id="dlSave">Descargar</button><button class="primary" id="dlShare">Compartir…</button></div>', (box, close) => {
+        $('#dlSave', box).addEventListener('click', async () => { close(true); await U.saveBytes(bytes, name, mime, '.zip', 'Archivo ZIP'); U.toast('Descargado: ' + name); });
+        $('#dlShare', box).addEventListener('click', async () => { close(true); try { await navigator.share({ files: [new File([bytes], name, { type: mime })], title: name }); } catch (e) { if (e && e.name !== 'AbortError') U.toast('No se pudo compartir: ' + e.message); } });
+      });
+    }
+    const r = await U.saveBytes(bytes, name, mime, '.zip', 'Archivo ZIP');
+    if (r) U.toast('Exportado: ' + r);
+    return r;
+  }
+  async function exportZip() {
+    if (!S.project) return null;
+    const z = await projectZip();
+    await deliver(z.bytes, z.name, 'application/zip');
+    return z;
+  }
+  // Lee un .zip y devuelve { title, files: {ruta: texto} } con las rutas relativas a la carpeta del proyecto
+  function readZip(bytes) {
+    const lib = window.ENLib;
+    let all;
+    try { all = lib.unzipSync(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)); } catch (_) { throw new Error('El archivo no es un .zip válido.'); }
+    const pj = Object.keys(all).filter(k => /(^|\/)project\.json$/.test(k) && !/(^|\/)\.(versiones|papelera)\//.test(k)).sort((a, b) => a.split('/').length - b.split('/').length)[0];
+    if (!pj) throw new Error('El .zip no tiene un proyecto de Tesela (falta project.json).');
+    const prefix = pj.slice(0, -'project.json'.length);
+    const files = {};
+    for (const [k, v] of Object.entries(all)) {
+      if (!k.startsWith(prefix) || k.endsWith('/') || /(^|\/)(__MACOSX|\.DS_Store)/.test(k)) continue;
+      files[k.slice(prefix.length)] = lib.strFromU8(v);
+    }
+    let project;
+    try { project = EN.Model.normalizeProject(JSON.parse(files['project.json'])); } catch (e) { throw new Error('project.json no se pudo leer: ' + e.message); }
+    return { title: project.title || prefix.replace(/\/$/, '') || 'Proyecto importado', files };
+  }
+  async function writeFiles(store, files) {
+    if (store.writeAll) return store.writeAll(files);
+    for (const [p, t] of Object.entries(files)) await store.writeText(p, t);
+  }
+  async function importZipBytes(bytes, dest) {
+    const z = readZip(bytes);
+    if (!dest) dest = A.supportsFSA() ? await chooseDest(z) : 'browser';
+    if (!dest) return null;
+    if (dest === 'browser') {
+      const { meta, store } = await BP.create(z.title);
+      await writeFiles(store, z.files);
+      current = meta;
+      await A.openStore(store, { browser: true });
+      U.toast('Importado en este navegador: ' + z.title);
+      return meta;
+    }
+    // carpeta del disco
+    let handle;
+    try { handle = await window.showDirectoryPicker({ id: 'editor-novelas', mode: 'readwrite' }); }
+    catch (e) { if (e && e.name === 'AbortError') return null; throw e; }
+    const store = new EN.FSAStore(handle);
+    if (await store.readText('project.json') != null) { U.alertModal('La carpeta ya tiene un proyecto', 'Elegí una carpeta vacía para no pisar «' + escapeHTML(handle.name) + '».'); return null; }
+    if (!(await store.isEmpty())) {
+      const ok = await U.confirmModal({ title: 'La carpeta no está vacía', body: '«' + escapeHTML(handle.name) + '» tiene otros archivos. No se tocan, pero conviene una carpeta vacía. ¿Seguir igual?', ok: 'Seguir' });
+      if (!ok) return null;
+    }
+    await writeFiles(store, z.files);
+    await A.openStore(store, { fsa: true });
+    U.toast('Importado en la carpeta «' + handle.name + '»');
+    return handle;
+  }
+  function chooseDest(z) {
+    return U.openModal('<h2>Importar «' + escapeHTML(z.title) + '»</h2><p>' + Object.keys(z.files).length + ' archivos. ¿Dónde lo guardo?</p>' +
+      '<div class="modal-actions"><button data-close="cancel">Cancelar</button><button id="izBrowser">En este navegador</button><button class="primary" id="izFolder">En una carpeta…</button></div>', (box, close) => {
+      $('#izBrowser', box).addEventListener('click', () => close('browser'));
+      $('#izFolder', box).addEventListener('click', () => close('folder'));
+    }).then(v => (v === 'browser' || v === 'folder') ? v : null);
+  }
+  function pickZip() {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.zip,application/zip,application/x-zip-compressed';
+    inp.addEventListener('change', async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      try { await importZipBytes(new Uint8Array(await f.arrayBuffer())); }
+      catch (e) { U.alertModal('No se pudo importar', escapeHTML(e.message || String(e))); }
+    });
+    inp.click();
+  }
+  $('#btnImportZip').addEventListener('click', pickZip);
+
+  /* ---------- Pantallas angostas: selector de vista y menú «⋯» ---------- */
+  $('#viewSelect').addEventListener('change', e => U.setView(e.target.value));
+  const MORE = ['btnRead', 'btnVersions', 'btnExport', 'btnTrash', 'btnSettings', 'btnHelp', 'btnClose'];
+  function closeMore() { const m = $('#moreMenu'); if (m) m.remove(); document.removeEventListener('pointerdown', outside, true); }
+  function outside(e) { const m = $('#moreMenu'); if (m && !m.contains(e.target) && e.target.id !== 'btnMore') closeMore(); }
+  function openMore() {
+    if ($('#moreMenu')) { closeMore(); return; }
+    const m = document.createElement('div');
+    m.id = 'moreMenu'; m.className = 'more-menu'; m.setAttribute('role', 'menu');
+    const label = id => { const b = $('#' + id); const t = (b.textContent || '').trim(); return id === 'btnSettings' ? 'Hoja y tipografía' : id === 'btnHelp' ? 'Ayuda y atajos' : id === 'btnRead' ? 'Leer en voz alta' : id === 'btnClose' ? 'Volver al inicio' : t; };
+    m.innerHTML = MORE.map(id => '<button role="menuitem" data-id="' + id + '">' + escapeHTML(label(id)) + '</button>').join('') +
+      '<button role="menuitem" data-act="zip">Exportar proyecto (.zip)</button>' +
+      '<div class="more-foot"><span id="moreWords">' + escapeHTML($('#wordsTotal').textContent) + '</span> · <span>' + escapeHTML($('#saveStatus').textContent) + '</span></div>';
+    m.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      closeMore();
+      if (b.dataset.act === 'zip') exportZip().catch(err => U.alertModal('No se pudo exportar', escapeHTML(err.message)));
+      else $('#' + b.dataset.id).click();
+    });
+    document.body.appendChild(m);
+    setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
+  }
+  $('#btnMore').addEventListener('click', openMore);
+  // Índice flotante en pantallas angostas: arranca oculto y se cierra al tocar fuera
+  const narrow = () => window.innerWidth <= 760;
+  U.hooks.open.push(() => { S.sideNarrow = false; U.applyPrefs(); });
+  let wasNarrow = narrow();
+  window.addEventListener('resize', () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); if (S.project) U.applyPrefs(); } });
+  document.addEventListener('pointerdown', e => {
+    if (!S.project || !narrow() || !U.sidebarShown()) return;
+    if (e.target.closest('#sidebar, #btnSidebar, #modalBack, .more-menu')) return;
+    U.setSidebar(false);
+  }, true);
+  U.hooks.close.push(() => closeMore());
+
+  /* ---------- Instalar como app (solo servida por http/https) ---------- */
+  function setupPWA() {
+    if (!/^https?:$/.test(location.protocol)) return false;
+    const add = (rel, href, extra) => { if (document.querySelector('link[rel="' + rel + '"]')) return; const l = document.createElement('link'); l.rel = rel; l.href = href; Object.assign(l, extra || {}); document.head.appendChild(l); };
+    add('manifest', 'manifest.webmanifest');
+    add('apple-touch-icon', 'icons/icon-192.png');
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+    return true;
+  }
+  setupPWA();
+
+  EN.ui.saveProjectZip = exportZip;
+  EN.ui.newBrowserProject = newBrowserProject;
+  EN.ui.portable = { renderBrowserProjects, openBrowser, newBrowserProject, projectZip, exportZip, readZip, importZipBytes, pickZip, openMore, closeMore, setupPWA, current: () => current };
+  // la pantalla de inicio ya se dibujó antes de cargar este módulo
+  if (!S.project) renderBrowserProjects();
 })();
 
 </script>
