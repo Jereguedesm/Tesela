@@ -1,6 +1,6 @@
 # Tesela
 
-Editor de novelas largas. Es un único archivo HTML que funciona sin conexión: no se instala, no tiene servidor y no manda datos a ningún lado. La obra se escribe en bloques que se reordenan arrastrando, y el texto final se arma solo con ese orden.
+Editor de textos y proyectos de escritura: novelas, cuentos, ensayos, tesis o cualquier texto largo que se arme por partes. Es un único archivo HTML que funciona sin conexión: no se instala, no tiene servidor y no manda datos a ningún lado. El texto se escribe en bloques que se reordenan arrastrando, y el texto final se arma solo con ese orden.
 
 ## Requisitos
 
@@ -11,9 +11,9 @@ Editor de novelas largas. Es un único archivo HTML que funciona sin conexión: 
 
 1. Descargá `tesela.html` (y la carpeta `dic/` si querés diccionarios) y abrilo con Edge o Chrome.
 2. En la pantalla de inicio:
-   - **Empezar una novela nueva…** pide una carpeta vacía y crea el proyecto ahí.
+   - **Empezar una novela nueva…** (así se llama el botón, sirve para cualquier proyecto) pide una carpeta vacía y crea el proyecto ahí.
    - **Abrir una carpeta…** abre un proyecto existente. Los proyectos recientes aparecen como tarjetas.
-   - **Probar sin guardar** abre una novela de ejemplo que vive solo en la pestaña.
+   - **Probar sin guardar** abre un proyecto de ejemplo que vive solo en la pestaña.
 3. El navegador pide permiso para leer y escribir la carpeta. Al volver a abrir un reciente puede pedirlo de nuevo.
 
 Todo se guarda solo mientras escribís (Ctrl+S fuerza el guardado). El logo vuelve al inicio guardando antes.
@@ -21,7 +21,7 @@ Todo se guarda solo mientras escribís (Ctrl+S fuerza el guardado). El logo vuel
 ## La carpeta del proyecto
 
 ```
-mi-novela/
+mi-proyecto/
 ├── project.json      orden de capítulos y bloques, títulos, estados, fichas, conexiones, línea de tiempo
 ├── bloques/
 │   └── <id>.md       un archivo Markdown por bloque
