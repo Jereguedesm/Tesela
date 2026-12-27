@@ -433,6 +433,47 @@ body.resizing-col *, body.resizing-side * { cursor: ew-resize !important; }
 .gp-create button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .gp-danger { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 10px; }
 
+/* ----- Vista Línea de tiempo ----- */
+#timelinePane { grid-column: 2 / -1; grid-row: 1 / -1; display: none; flex-direction: column; min-height: 0; min-width: 0; background: var(--sheet); }
+#workspace[data-view="tiempo"] #timelinePane { display: flex; }
+#workspace[data-view="tiempo"] #editorPane, #workspace[data-view="tiempo"] #compiledPane { display: none; }
+#workspace[data-view="tiempo"] #main { grid-template-columns: var(--side-w, 290px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+#workspace.no-sidebar[data-view="tiempo"] #main { grid-template-columns: 0 minmax(0, 1fr); }
+@media (max-width: 760px) { #timelinePane { grid-column: 1; } }
+.tl-toolbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tl-toolbar select { max-width: 200px; }
+.tl-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+#tlCanvas { display: block; touch-action: none; cursor: grab; }
+.tl-tipjump { color: #e0823d !important; font-weight: 600; }
+.tl-order { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tl-order-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.tl-order-head .hint { flex: 1; min-width: 260px; margin: 0; font-size: 12px; }
+.tl-mode { color: var(--ink-muted); } .tl-mode.manual { color: var(--accent); font-weight: 600; }
+.tl-order-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+.tl-list { list-style: none; margin: 0; padding: 8px 10px 60px; overflow-y: auto; counter-reset: tl; }
+.tl-list li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; border: 1px solid transparent; counter-increment: tl; }
+.tl-list li::before { content: counter(tl); width: 2.4em; text-align: right; color: var(--ink-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tl-list li:hover { background: var(--hover); }
+.tl-list li.dim { opacity: .35; }
+.tl-handle { cursor: grab; color: var(--ink-muted); user-select: none; letter-spacing: -2px; padding: 0 2px; }
+.tl-list i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.tl-ch { width: 130px; flex: none; font-size: 11.5px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-label { flex: 1; min-width: 0; text-align: left; border: none; padding: 2px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font); font-size: 14.5px; }
+.tl-label:hover { color: var(--accent); background: none; text-decoration: underline; }
+.tl-when { width: 170px; font-size: 12.5px; }
+.tl-key { font-size: 11.5px; color: var(--ink-muted); width: 90px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-key.approx { font-style: italic; }
+.tl-warn { font-size: 11px; color: #c98a1d; width: 90px; flex: none; cursor: help; }
+.tl-jump { font-size: 11.5px; font-weight: 600; white-space: nowrap; color: #e0823d; }
+.tl-jump.adelante { color: #4f8fd6; }
+.tl-jumps { border-left: 1px solid var(--line); overflow-y: auto; padding: 10px 12px; }
+.tl-jumps h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-muted); margin: 0 0 8px; }
+.tl-jumps ul { list-style: none; margin: 0; padding: 0; }
+.tl-jumps li button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; border: none; padding: 6px 8px; border-radius: 6px; }
+.tl-jumps li button span { font-size: 12px; color: var(--ink-muted); }
+.drop-ghost-light { background: var(--accent-soft) !important; border: 1px dashed var(--accent) !important; }
+@media (max-width: 900px) { .tl-order-body { grid-template-columns: 1fr; } .tl-jumps { display: none; } .tl-ch { width: 80px; } .tl-when { width: 120px; } }
+
 </style>
 </head>
 <body>
@@ -444,7 +485,7 @@ body.resizing-col *, body.resizing-side * { cursor: ew-resize !important; }
     <div class="brand-text">
       <div class="brand-row"><svg class="logo big" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".75"/><rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".35"/></svg><h1>Tesela</h1></div>
       <p class="tagline">Escribí tu novela en bloques y ordenala arrastrando.</p>
-      <p class="brand-meta">Editor de novelas · versión 3.0 · funciona sin internet</p>
+      <p class="brand-meta">Editor de novelas · versión 4.0 · funciona sin internet</p>
     </div>
   </section>
   <section class="start-main">
@@ -487,6 +528,7 @@ body.resizing-col *, body.resizing-side * { cursor: ew-resize !important; }
       <button data-view="split" title="Alt+2">Dividida</button>
       <button data-view="compiled" title="Alt+3">Texto final</button>
       <button data-view="mapa" title="Alt+4">Mapa</button>
+      <button data-view="tiempo" title="Línea de tiempo (Alt+5)">Tiempo</button>
     </nav>
     <span class="spacer"></span>
     <span id="wordsTotal"></span>
@@ -583,6 +625,11 @@ body.resizing-col *, body.resizing-side * { cursor: ew-resize !important; }
         <div class="g-hint">Rueda: zoom · arrastrar el fondo: mover · arrastrar un nodo: fijarlo · Shift + arrastrar entre nodos: conectar · doble clic en un bloque: abrirlo</div>
         <aside id="gPanel" class="g-panel" hidden></aside>
       </div>
+    </section>
+    <section id="timelinePane">
+      <div class="tl-toolbar" id="tlToolbar"></div>
+      <div class="tl-stage" id="tlStage"><canvas id="tlCanvas"></canvas><div id="tlTip" class="g-tip" hidden></div></div>
+      <div class="tl-order" id="tlOrder" hidden></div>
     </section>
     <section id="compiledPane">
       <div class="scroller" id="compiledScroller">
@@ -936,7 +983,7 @@ ${n.innerHTML}
       format: FORMAT, formatVersion: FORMAT_VERSION, app: EN.VERSION || '1',
       title: title || 'Sin título', created: t, modified: t,
       chapters: [], blocks: {}, trash: [],
-      entities: [], entitiesTrash: [], connections: [], graph: { positions: {} },
+      entities: [], entitiesTrash: [], connections: [], graph: { positions: {} }, timeline: { mode: 'auto', order: [] },
       nodes: [], characters: [], perspectives: [], settings: {}
     };
   }
@@ -952,6 +999,9 @@ ${n.innerHTML}
     for (const k of ['trash', 'nodes', 'connections', 'characters', 'perspectives', 'entities', 'entitiesTrash']) if (!Array.isArray(out[k])) out[k] = [];
     if (!out.graph || typeof out.graph !== 'object') out.graph = {};
     if (!out.graph.positions || typeof out.graph.positions !== 'object') out.graph.positions = {};
+    if (!out.timeline || typeof out.timeline !== 'object') out.timeline = { mode: 'auto', order: [] };
+    if (!Array.isArray(out.timeline.order)) out.timeline.order = [];
+    if (out.timeline.mode !== 'manual') out.timeline.mode = 'auto';
     out.entities = out.entities.filter(e => e && e.name).map(e => Object.assign({ id: uid('e'), type: 'personaje', aliases: [], notes: '', created: nowISO() }, e));
     for (const e of out.entities) { if (!Array.isArray(e.aliases)) e.aliases = []; if (typeof e.notes !== 'string') e.notes = ''; }
     out.connections = out.connections.filter(c => c && c.from && c.to).map(c => Object.assign({ id: uid('k'), label: '' }, c));
@@ -1049,7 +1099,7 @@ ${n.innerHTML}
       if (ti < 0) return null;
       const t = p.trash.splice(ti, 1)[0];
       const ch = Model.chapter(p, chapterId) || p.chapters[0] || Model.addChapter(p);
-      const b = { id: t.id, title: t.title || '', file: blockPath(t.id), lang: t.lang || 'es', notes: t.notes || '', created: t.created || nowISO() };
+      const b = { id: t.id, title: t.title || '', file: blockPath(t.id), lang: t.lang || 'es', notes: t.notes || '', created: t.created || nowISO(), story: t.story || { when: '', order: null } };
       p.blocks[b.id] = b;
       if (index == null || index > ch.blocks.length) ch.blocks.push(b.id); else ch.blocks.splice(index, 0, b.id);
       return { block: b, trashFile: t.file };
@@ -1112,7 +1162,7 @@ ${n.innerHTML}
         for (const n of orphans) {
           const id = n.replace(/\.md$/i, '');
           const t = (await store.readText(PATHS.blocks + '/' + n)) || '';
-          project.blocks[id] = { id, title: '', file: PATHS.blocks + '/' + n, lang: 'es', notes: '', created: nowISO() };
+          project.blocks[id] = { id, title: '', file: PATHS.blocks + '/' + n, lang: 'es', notes: '', created: nowISO(), story: { when: '', order: null } };
           ch.blocks.push(id);
           texts.set(id, t.replace(/\r\n/g, '\n'));
         }
@@ -1411,13 +1461,13 @@ ${n.innerHTML}
    * El llamador guarda las copias de papelera ANTES de llamar, y marca todo para guardar.
    */
   function reviveBlock(project, id, meta) {
-    project.blocks[id] = { id, title: meta.title || '', file: Model.blockPath(id), lang: meta.lang || 'es', notes: meta.notes || '', created: meta.created || nowISO() };
+    project.blocks[id] = { id, title: meta.title || '', file: Model.blockPath(id), lang: meta.lang || 'es', notes: meta.notes || '', created: meta.created || nowISO(), story: meta.story || { when: '', order: null } };
     project.trash = project.trash.filter(t => t.id !== id);
   }
   function restoreBlock(project, texts, v) {
     const b = project.blocks[v.target];
     if (!b) throw new Error('El bloque ya no existe en la obra (está en la papelera o se borró).');
-    b.title = v.block.title || ''; b.lang = v.block.lang || 'es'; b.notes = v.block.notes || '';
+    b.title = v.block.title || ''; b.lang = v.block.lang || 'es'; b.notes = v.block.notes || ''; if (v.block.story) b.story = v.block.story;
     texts.set(b.id, v.text || '');
     return { changed: [b.id], trashed: [], revived: [] };
   }
@@ -1440,7 +1490,7 @@ ${n.innerHTML}
       if (project.blocks[id]) {
         const other = Model.chapterOf(project, id);
         if (other && other !== ch) other.blocks.splice(other.blocks.indexOf(id), 1);
-        Object.assign(project.blocks[id], { title: data.meta.title || '', lang: data.meta.lang || 'es', notes: data.meta.notes || '' });
+        Object.assign(project.blocks[id], { title: data.meta.title || '', lang: data.meta.lang || 'es', notes: data.meta.notes || '' }, data.meta.story ? { story: data.meta.story } : {});
       } else { reviveBlock(project, id, data.meta); out.revived.push(id); }
       texts.set(id, data.text || '');
       out.changed.push(id);
@@ -1897,6 +1947,193 @@ ${n.innerHTML}
   EN.Graph = { TYPES, typeOf, addEntity, entity, removeEntity, addConnection, removeConnection, resolver, ghostId, renameInText, build, relations, suggestions, wikiDisplay };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* ===================================================================
+ * Tesela — línea de tiempo (núcleo, sin DOM)
+ * Cada bloque tiene b.story.when (texto libre): fecha, «día 3», «años antes»,
+ * «al día siguiente»… Se interpreta como una posición en días (aproximada si hace falta).
+ * El orden de la historia es automático (por esos momentos) o manual
+ * (project.timeline = { mode: 'auto' | 'manual', order: [ids] }).
+ * =================================================================== */
+(function (global) {
+  'use strict';
+  const EN = global.EN;
+  const { Model } = EN;
+  const { norm, wikiLinks } = EN.util;
+
+  const MONTHS = { enero: 1, ene: 1, january: 1, jan: 1, febrero: 2, feb: 2, february: 2, marzo: 3, mar: 3, march: 3, abril: 4, abr: 4, april: 4, apr: 4, mayo: 5, may: 5, junio: 6, jun: 6, june: 6, julio: 7, jul: 7, july: 7, agosto: 8, ago: 8, august: 8, aug: 8, septiembre: 9, setiembre: 9, sep: 9, set: 9, september: 9, sept: 9, octubre: 10, oct: 10, october: 10, noviembre: 11, nov: 11, november: 11, diciembre: 12, dic: 12, december: 12, dec: 12 };
+  const NUMS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30, cuarenta: 40, cincuenta: 50, cien: 100 };
+  const VAGUE = { unos: 3, unas: 3, varios: 3, varias: 3, algunos: 3, algunas: 3, muchos: 10, muchas: 10, pocos: 2, pocas: 2 };
+  const UNITS = { hora: 1 / 24, horas: 1 / 24, dia: 1, dias: 1, noche: 1, noches: 1, semana: 7, semanas: 7, mes: 30.44, meses: 30.44, ano: 365.25, anos: 365.25, decada: 3652.5, decadas: 3652.5, siglo: 36525, siglos: 36525 };
+  const Y = 365.25;
+
+  // Interpreta un momento. Devuelve { kind: 'abs'|'idx'|'rel'|'same'|'none', key?, offset?, approx }
+  function parseWhen(raw) {
+    const t0 = String(raw || '').trim();
+    if (!t0) return { kind: 'none', approx: false };
+    const t = norm(t0).replace(/[,;]/g, ' ').replace(/\s+/g, ' ');
+    const approx = /(\baprox|~|\?|\bc\.|\bcirca\b|\bhacia\b|\balrededor\b|\bunos\b|\bunas\b|\bmas o menos\b)/.test(t);
+    const month = name => MONTHS[name];
+    let m;
+    const abs = (y, mo, d, ap) => ({ kind: 'abs', key: y * Y + ((mo || 1) - 1) * 30.44 + ((d || 1) - 1), approx: approx || !!ap, year: y });
+    // 12/03/1987
+    if ((m = /\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{3,4})\b/.exec(t))) return abs(+m[3], +m[2], +m[1]);
+    // 1987-03-12 o 1987-03
+    if ((m = /\b(\d{3,4})-(\d{1,2})(?:-(\d{1,2}))?\b/.exec(t))) return abs(+m[1], +m[2], m[3] ? +m[3] : 1, !m[3]);
+    // 12 de marzo de 1987 / 12 marzo 1987
+    if ((m = /\b(\d{1,2}) (?:de )?([a-z]+)\.? (?:de |del )?(\d{3,4})\b/.exec(t)) && month(m[2])) return abs(+m[3], month(m[2]), +m[1]);
+    // marzo de 1987
+    if ((m = /\b([a-z]+)\.? (?:de |del )?(\d{3,4})\b/.exec(t)) && month(m[1])) return abs(+m[2], month(m[1]), 1, true);
+    // verano/invierno de 1987 (aprox, a mitad de año)
+    if ((m = /\b(?:verano|invierno|otono|primavera|principios|mediados|fines|finales) (?:de |del )?(\d{3,4})\b/.exec(t))) {
+      const off = /principios/.test(m[0]) ? 1 : /fines|finales/.test(m[0]) ? 11 : 6;
+      return abs(+m[1], off, 1, true);
+    }
+    // año 1987 / 1987 / 300 a. C.
+    if ((m = /\b(?:ano )?(\d{3,4})( ?a\.? ?c\.?)?\b/.exec(t))) return abs(m[2] ? -(+m[1]) : +m[1], 1, 1, true);
+    // día 3 / año 2 / semana 4 (posición dentro de la historia)
+    if ((m = /\b(dia|noche|semana|mes|ano) (\d{1,3})\b/.exec(t))) return { kind: 'idx', key: (+m[2] - (m[1] === 'dia' || m[1] === 'noche' ? 0 : 1)) * (UNITS[m[1]] || 1) + (m[1] === 'noche' ? 0.6 : 0), approx };
+    // relativos fijos
+    if (/\b(al|el) dia siguiente\b|\bdia siguiente\b|\bal otro dia\b|\bmanana siguiente\b/.test(t)) return { kind: 'rel', offset: 1, approx };
+    if (/\b(la|a la) semana siguiente\b/.test(t)) return { kind: 'rel', offset: 7, approx };
+    if (/\b(el|al) (mes|ano) siguiente\b/.test(t)) return { kind: 'rel', offset: /mes/.test(t) ? 30.44 : Y, approx };
+    // «3 años antes», «unos meses después», «años atrás», «dos semanas más tarde»
+    if ((m = /\b(\d+|[a-z]+)? ?(horas?|dias?|noches?|semanas?|mes(?:es)?|anos?|decadas?|siglos?) (antes|atras|despues|mas tarde|luego|mas adelante|previos?)\b/.exec(t))) {
+      const w = m[1]; let n = 3, ap = true;
+      if (w && /^\d+$/.test(w)) { n = +w; ap = approx; }
+      else if (w && NUMS[w] != null) { n = NUMS[w]; ap = approx; }
+      else if (w && VAGUE[w] != null) n = VAGUE[w];
+      const unit = UNITS[m[2]] || 1;
+      const sign = /antes|atras|previo/.test(m[3]) ? -1 : 1;
+      return { kind: 'rel', offset: sign * n * unit, approx: ap };
+    }
+    if (/\b(esa|esa misma) (noche|tarde|manana)\b|\bmas tarde\b|\bhoras despues\b/.test(t) && !/\d/.test(t)) return { kind: 'rel', offset: 0.3, approx: true };
+    if (/\b(mismo (dia|momento)|al mismo tiempo|mientras tanto|simultane|en paralelo|ese mismo)\b/.test(t)) return { kind: 'same', approx };
+    if (/\b(hace mucho|tiempo atras|antes de todo|al principio|en su infancia|de chic[oa]|de nin[oa])\b/.test(t)) return { kind: 'rel', offset: -10 * Y, approx: true };
+    if (/\bantes\b/.test(t)) return { kind: 'rel', offset: -0.5, approx: true };
+    if (/\bdespues\b|\bluego\b/.test(t)) return { kind: 'rel', offset: 0.5, approx: true };
+    return { kind: 'none', approx: false, unparsed: true };
+  }
+
+  function humanDistance(days, approx) {
+    const a = Math.abs(days); let s;
+    if (a < 0.9) s = 'unas horas';
+    else if (a < 13.5) { const n = Math.round(a); s = n + (n === 1 ? ' día' : ' días'); }
+    else if (a < 60) { const n = Math.round(a / 7); s = n + (n === 1 ? ' semana' : ' semanas'); }
+    else if (a < 700) { const n = Math.round(a / 30.44); s = n + (n === 1 ? ' mes' : ' meses'); }
+    else { const n = Math.round(a / Y); s = n + (n === 1 ? ' año' : ' años'); }
+    return (approx ? '~' : '') + s;
+  }
+
+  function settings(p) {
+    if (!p.timeline || typeof p.timeline !== 'object') p.timeline = { mode: 'auto', order: [] };
+    if (!Array.isArray(p.timeline.order)) p.timeline.order = [];
+    if (p.timeline.mode !== 'manual') p.timeline.mode = 'auto';
+    return p.timeline;
+  }
+
+  /* ---------- Cálculo ---------- */
+  function compute(p) {
+    const tl = settings(p);
+    const reading = Model.orderedBlockIds(p);
+    const rIndex = new Map(reading.map((id, i) => [id, i]));
+    const info = new Map(); // id -> { key, approx, explicit, parsed, chapterId }
+    let prev = null;
+    reading.forEach((id, i) => {
+      const b = p.blocks[id];
+      const parsed = parseWhen(b.story && b.story.when);
+      let key = null, approx = parsed.approx, explicit = false;
+      // lo relativo se mide desde el bloque anterior en la lectura (si no tiene momento, vale el que heredó)
+      const base = prev && isFinite(prev.sortKey) ? prev.sortKey : null;
+      if (parsed.kind === 'abs' || parsed.kind === 'idx') { key = parsed.key; explicit = true; }
+      else if (parsed.kind === 'rel' && base != null) { key = base + parsed.offset; explicit = true; approx = approx || prev.approx; }
+      else if (parsed.kind === 'same' && base != null) { key = base; explicit = true; approx = approx || prev.approx; }
+      const rec = { key, approx, explicit, parsed, when: (b.story && b.story.when) || '', chapterId: (Model.chapterOf(p, id) || {}).id };
+      // Sin momento: se queda pegado al bloque anterior (continúa la escena)
+      rec.sortKey = key != null ? key : (prev ? prev.sortKey : -Infinity);
+      info.set(id, rec);
+      prev = rec;
+    });
+    let story;
+    if (tl.mode === 'manual') {
+      const known = new Set(reading);
+      story = tl.order.filter(id => known.has(id));
+      const inStory = new Set(story);
+      // bloques nuevos: van justo después de su anterior en lectura
+      reading.forEach((id, i) => {
+        if (inStory.has(id)) return;
+        const pred = reading.slice(0, i).reverse().find(x => inStory.has(x));
+        const at = pred ? story.indexOf(pred) + 1 : 0;
+        story.splice(at, 0, id); inStory.add(id);
+      });
+    } else {
+      story = reading.slice().sort((a, b) => {
+        const A = info.get(a), B = info.get(b);
+        if (A.sortKey !== B.sortKey) return A.sortKey < B.sortKey ? -1 : 1;
+        return rIndex.get(a) - rIndex.get(b);
+      });
+    }
+    const sIndex = new Map(story.map((id, i) => [id, i]));
+    // saltos en el orden de lectura
+    const jumps = [];
+    for (let i = 0; i + 1 < reading.length; i++) {
+      const a = reading[i], b = reading[i + 1];
+      const sa = sIndex.get(a), sb = sIndex.get(b);
+      if (sb === sa + 1) continue;
+      const A = info.get(a), B = info.get(b);
+      const dir = sb < sa ? 'atras' : 'adelante';
+      let dist = null;
+      if (A.key != null && B.key != null && A.explicit && B.explicit && A.key !== B.key) dist = humanDistance(B.key - A.key, A.approx || B.approx);
+      jumps.push({ from: a, to: b, dir, dist, readingIndex: i + 1, span: Math.abs(sb - sa) });
+    }
+    // hilos de continuidad: cada bloque con su anterior en la historia, cuando no es su anterior en lectura
+    const threads = [];
+    for (let i = 1; i < story.length; i++) {
+      const a = story[i - 1], b = story[i];
+      if (rIndex.get(b) === rIndex.get(a) + 1) continue;
+      threads.push({ a, b });
+    }
+    return { reading, story, rIndex, sIndex, info, jumps, threads, mode: tl.mode };
+  }
+  function setManual(p, order) { const tl = settings(p); tl.mode = 'manual'; tl.order = order.slice(); }
+  function setAuto(p) { const tl = settings(p); tl.mode = 'auto'; tl.order = []; }
+
+  /* ---------- Arcos (diagrama de referencias cruzadas) ----------
+   * kind: 'salto' (hilo de continuidad temporal), 'enlace' ([[bloque o capítulo]]),
+   *       'conexion' (conexión manual del mapa), 'ficha' (apariciones consecutivas de una ficha)
+   */
+  function arcs(p, getText, data) {
+    const out = [];
+    const rIndex = data.rIndex;
+    const firstOf = chId => { const ch = Model.chapter(p, chId); return ch && ch.blocks.find(id => rIndex.has(id)); };
+    const asBlock = id => rIndex.has(id) ? id : (p.chapters.some(c => c.id === id) ? firstOf(id) : null);
+    const add = (a, b, kind, extra) => {
+      if (!a || !b || a === b) return;
+      if (rIndex.get(a) > rIndex.get(b)) [a, b] = [b, a];
+      out.push(Object.assign({ a, b, kind, span: rIndex.get(b) - rIndex.get(a) }, extra || {}));
+    };
+    for (const t of data.threads) add(t.a, t.b, 'salto');
+    const resolve = EN.Graph.resolver(p);
+    const appearances = new Map(); // entityId -> [blockIds en orden de lectura]
+    for (const id of data.reading) {
+      const seen = new Set();
+      for (const l of wikiLinks(getText(id))) {
+        const target = resolve(l.target); if (!target || seen.has(target)) continue;
+        seen.add(target);
+        if (target.startsWith('e_')) { if (!appearances.has(target)) appearances.set(target, []); appearances.get(target).push(id); }
+        else add(id, asBlock(target), 'enlace', { label: l.target });
+      }
+    }
+    for (const c of p.connections) {
+      const a = asBlock(c.from), b = asBlock(c.to);
+      if (a && b) add(a, b, 'conexion', { label: c.label });
+    }
+    for (const [eid, list] of appearances) for (let i = 1; i < list.length; i++) add(list[i - 1], list[i], 'ficha', { entityId: eid });
+    return { arcs: out, appearances };
+  }
+
+  EN.Timeline = { parseWhen, humanDistance, compute, setManual, setAuto, arcs, settings };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 </script>
 <script>
 /* ===================================================================
@@ -1906,7 +2143,7 @@ ${n.innerHTML}
 (function () {
   'use strict';
   const EN = window.EN;
-  EN.VERSION = '3.0';
+  EN.VERSION = '4.0';
   const { Model, Persist, Compile, Saver, PATHS } = EN;
   const { countWords, escapeHTML, fmtNum } = EN.util;
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -2053,6 +2290,7 @@ ${n.innerHTML}
     for (const el of [$('#editorMount'), $('#compiled')]) { el.classList.toggle('para-indent', pr.para === 'indent'); el.classList.toggle('para-space', pr.para !== 'indent'); }
     if (S.editor) S.editor.view.dom.setAttribute('spellcheck', pr.spellcheck ? 'true' : 'false');
     if (EN.ui && EN.ui.graph) EN.ui.graph.readColors();
+    if (EN.ui && EN.ui.timeline) EN.ui.timeline.readColors();
     $('#blockNotes').spellcheck = pr.spellcheck;
     $('#workspace').classList.toggle('no-sidebar', !pr.sidebar);
   }
@@ -2574,14 +2812,16 @@ ${n.innerHTML}
 
   /* ---------- Vistas ---------- */
   function setView(v) {
-    if (!['editor', 'split', 'compiled', 'mapa'].includes(v)) v = 'editor';
+    if (!['editor', 'split', 'compiled', 'mapa', 'tiempo'].includes(v)) v = 'editor';
     const prev = S.prefs.view;
-    S.prefs.view = v; if (v !== 'mapa') S.prefs.lastTextView = v; savePrefs();
+    S.prefs.view = v; if (v !== 'mapa' && v !== 'tiempo') S.prefs.lastTextView = v; savePrefs();
     $('#workspace').dataset.view = v;
     $$('.views button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
     acHide();
+    if (prev === 'mapa' && v !== 'mapa' && EN.ui.graph) EN.ui.graph.hide();
+    if (prev === 'tiempo' && v !== 'tiempo' && EN.ui.timeline) EN.ui.timeline.hide();
     if (v === 'mapa') { syncEditorNow(); if (EN.ui.graph) EN.ui.graph.show(); return; }
-    if (prev === 'mapa' && EN.ui.graph) EN.ui.graph.hide();
+    if (v === 'tiempo') { syncEditorNow(); if (EN.ui.timeline) EN.ui.timeline.show(); return; }
     if (v !== 'editor') { syncEditorNow(); if (S.compiledStale) renderCompiled(); scrollCompiledToActive(); }
   }
 
@@ -2620,7 +2860,7 @@ ${n.innerHTML}
     const rows = [
       ['Alt+N', 'Nuevo bloque después del actual'], ['Alt+Shift+N', 'Nuevo capítulo'],
       ['Alt+↑ / Alt+↓', 'Bloque anterior / siguiente'], ['Alt+Shift+↑ / ↓', 'Mover el bloque actual'],
-      ['Alt+1 / 2 / 3 / 4', 'Vista Editor / Dividida / Texto final / Mapa'], ['[[', 'Enlazar una ficha, capítulo o bloque (autocompleta)'], ['Ctrl+clic en un [[enlace]]', 'Verlo en el mapa'], ['Alt+B', 'Mostrar u ocultar el índice'],
+      ['Alt+1 / 2 / 3 / 4 / 5', 'Vista Editor / Dividida / Texto final / Mapa / Tiempo'], ['[[', 'Enlazar una ficha, capítulo o bloque (autocompleta)'], ['Ctrl+clic en un [[enlace]]', 'Verlo en el mapa'], ['Alt+B', 'Mostrar u ocultar el índice'],
       ['Ctrl+S', 'Guardar ya (igual se guarda solo)'], ['Alt+V', 'Versiones del bloque actual'], ['Alt+E', 'Exportar a DOCX o PDF'], ['Ctrl+B / Ctrl+I', 'Negrita / cursiva'],
       ['Ctrl+Shift+S', 'Tachado'], ['Ctrl+K', 'Enlace'], ['Ctrl+Shift+B', 'Cita'],
       ['Ctrl+Shift+8 / 7', 'Lista / lista numerada'],
@@ -3005,6 +3245,7 @@ ${n.innerHTML}
       else if (e.code === 'Digit2') { e.preventDefault(); setView('split'); }
       else if (e.code === 'Digit3') { e.preventDefault(); setView('compiled'); }
       else if (e.code === 'Digit4') { e.preventDefault(); setView('mapa'); }
+      else if (e.code === 'Digit5') { e.preventDefault(); setView('tiempo'); }
       else if (e.code === 'KeyV') { e.preventDefault(); if (EN.ui.openVersions) EN.ui.openVersions(S.current ? 'bloque' : 'obra', S.current || 'obra'); }
       else if (e.code === 'KeyE') { e.preventDefault(); if (EN.ui.openExport) EN.ui.openExport(); }
       else if (e.code === 'KeyB') { e.preventDefault(); S.prefs.sidebar = !S.prefs.sidebar; savePrefs(); applyPrefs(); }
@@ -3938,6 +4179,411 @@ ${n.innerHTML}
     U.setView('mapa');
     setTimeout(() => { if (!U.graph.select(id) && id.startsWith('g:')) U.toast('«' + id.slice(2) + '» no tiene ficha todavía'); }, 60);
   };
+})();
+
+/* ===================================================================
+ * Tesela — vista Línea de tiempo
+ *   Arcos: los bloques en orden de lectura sobre un eje, con arcos entre escenas
+ *          relacionadas (saltos temporales abajo; enlaces, conexiones y fichas arriba),
+ *          al estilo del diagrama de referencias cruzadas de Harrison y Römhild.
+ *   Dos ejes: orden de lectura arriba, orden de la historia abajo, unidos por líneas.
+ *   Orden de la historia: lista para escribir los momentos y ordenar a mano.
+ * =================================================================== */
+(function () {
+  'use strict';
+  const EN = window.EN, U = EN.ui, T = EN.Timeline, G = EN.Graph;
+  const { Model } = EN;
+  const { escapeHTML, fmtNum, countWords } = EN.util;
+  const S = U.S, $ = U.$, $$ = U.$$;
+  const KINDS = [['salto', 'Saltos temporales', '#e0823d'], ['enlace', 'Enlaces [[ ]]', '#4f8fd6'], ['conexion', 'Conexiones del mapa', null], ['ficha', 'Apariciones de fichas', '#3fa58f']];
+  const st = { visible: false, data: null, arcs: [], appearances: new Map(), pos: new Map(), spos: new Map(), world: 1, k: 1, tx: 0, w: 0, h: 0, dpr: 1, ctx: null, canvas: null, hover: null, hoverArc: null, drag: null, raf: 0, timer: null, colors: null, sortable: null, bound: false };
+  function prefs() {
+    if (!S.prefs.timeline) S.prefs.timeline = {};
+    const p = S.prefs.timeline;
+    const d = { mode: 'arcos', salto: true, enlace: true, conexion: true, ficha: false, chapter: '', entity: '', color: 'tipo', scale: 'bloques' };
+    for (const k in d) if (!(k in p)) p[k] = d[k];
+    return p;
+  }
+
+  /* ---------- Datos ---------- */
+  function recompute() {
+    const p = U.P(); if (!p) return;
+    st.data = T.compute(p);
+    const r = T.arcs(p, U.textOf, st.data);
+    st.arcs = r.arcs; st.appearances = r.appearances;
+    layout();
+  }
+  // Posiciones en «unidades de mundo» (un bloque = 1, o según sus palabras).
+  function layout() {
+    const byWords = prefs().scale === 'palabras';
+    const width = id => byWords ? Math.max(40, countWords(U.textOf(id))) : 1;
+    const place = (ids, map) => { let x = 0; map.clear(); for (const id of ids) { const w = width(id); map.set(id, { x0: x, x1: x + w, xc: x + w / 2 }); x += w; } return x || 1; };
+    st.world = place(st.data.reading, st.pos);
+    place(st.data.story, st.spos);
+  }
+  function chapterIndex(chId) { return U.P().chapters.findIndex(c => c.id === chId); }
+  function chapterColor(i, alpha) { const h = (i * 47 + 230) % 360; return 'hsla(' + h + ', 45%, 55%, ' + (alpha == null ? 1 : alpha) + ')'; }
+  function arcColor(a, maxSpan) {
+    if (prefs().color === 'distancia') { const h = 260 - 260 * Math.min(1, a.span / Math.max(1, maxSpan)); return 'hsl(' + h.toFixed(0) + ', 75%, 52%)'; }
+    if (a.kind === 'ficha') { const e = G.entity(U.P(), a.entityId); return e ? G.typeOf(e.type).color : '#3fa58f'; }
+    if (a.kind === 'conexion') return st.colors.accent;
+    return KINDS.find(k => k[0] === a.kind)[2];
+  }
+  function arcVisible(a) {
+    const f = prefs();
+    if (a.kind === 'ficha') return f.entity ? a.entityId === f.entity : f.ficha;
+    return !!f[a.kind];
+  }
+
+  /* ---------- Coordenadas ---------- */
+  const M = 30; // margen lateral en px
+  const base = () => (st.w - 2 * M) / st.world;
+  const sx = xw => M + xw * base() * st.k + st.tx;
+  const toWorldX = px => (px - M - st.tx) / (base() * st.k);
+  function fit(range) {
+    st.k = 1; st.tx = 0;
+    if (range) { const [a, b] = range; const span = Math.max(1, b - a); st.k = Math.min(400, st.world / span * 0.92); st.tx = -(a - span * 0.04) * base() * st.k; }
+    requestDraw();
+  }
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = k => (cs.getPropertyValue(k) || '').trim();
+    st.colors = { sheet: v('--sheet') || '#fff', ink: v('--ink') || '#222', muted: v('--ink-muted') || '#888', accent: v('--accent') || '#56577E', line: v('--line') || '#ddd' };
+  }
+
+  /* ---------- Dibujo ---------- */
+  function requestDraw() { if (!st.raf && st.visible && prefs().mode !== 'orden') st.raf = requestAnimationFrame(draw); }
+  function focusSet() {
+    const f = prefs(); const set = new Set();
+    if (st.hover) set.add(st.hover);
+    if (f.entity && st.appearances.get(f.entity)) st.appearances.get(f.entity).forEach(id => set.add(id));
+    if (f.chapter) { const ch = Model.chapter(U.P(), f.chapter); if (ch) ch.blocks.forEach(id => set.add(id)); }
+    return set;
+  }
+  function draw() {
+    st.raf = 0;
+    const ctx = st.ctx; if (!ctx || !st.data || !st.colors) return;
+    ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
+    ctx.clearRect(0, 0, st.w, st.h);
+    if (!st.data.reading.length) { ctx.fillStyle = st.colors.muted; ctx.font = '14px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('La obra todavía no tiene bloques.', st.w / 2, st.h / 2); return; }
+    if (prefs().mode === 'ejes') drawAxes(ctx); else drawArcs(ctx);
+  }
+  function drawBands(ctx, y, map, ids, h, labels) {
+    const p = U.P();
+    // fondo por capítulo
+    let cur = null, start = 0, last = 0, ci = 0;
+    const flush = () => {
+      if (cur == null) return;
+      const x0 = sx(start), x1 = sx(last);
+      if (x1 < 0 || x0 > st.w) return;
+      ctx.globalAlpha = 1; ctx.fillStyle = chapterColor(ci, 0.28); ctx.fillRect(x0, y - h / 2, Math.max(1, x1 - x0), h);
+      if (labels && x1 - x0 > 46) {
+        const ch = Model.chapter(p, cur); const label = ch ? ch.title : '';
+        ctx.save(); ctx.beginPath(); ctx.rect(x0 + 2, y - h / 2 - 22, x1 - x0 - 4, 20); ctx.clip();
+        ctx.fillStyle = st.colors.ink; ctx.font = '600 11.5px "Segoe UI", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+        ctx.fillText(label, Math.max(x0 + 3, 4), y - h / 2 - 4); ctx.restore();
+      }
+    };
+    for (const id of ids) {
+      const chId = st.data.info.get(id).chapterId; const pp = map.get(id);
+      if (chId !== cur) { flush(); cur = chId; start = pp.x0; ci = chapterIndex(chId); }
+      last = pp.x1;
+    }
+    flush();
+    // separadores de bloque cuando hay lugar
+    const px = base() * st.k;
+    ctx.strokeStyle = st.colors.sheet; ctx.lineWidth = 1; ctx.globalAlpha = 0.9;
+    if (px > 4 || prefs().scale === 'palabras') {
+      ctx.beginPath();
+      for (const id of ids) { const x = sx(map.get(id).x0); if (x < 0 || x > st.w) continue; if (map.get(id).x1 - map.get(id).x0 < 4 / (base() * st.k)) continue; ctx.moveTo(x, y - h / 2); ctx.lineTo(x, y + h / 2); }
+      ctx.stroke();
+    }
+  }
+  function drawArcs(ctx) {
+    const y0 = Math.round(st.h * 0.6);
+    const up = y0 - 40, down = st.h - y0 - 24;
+    const focus = focusSet();
+    const hasFocus = focus.size > 0;
+    const vis = st.arcs.filter(arcVisible);
+    const maxSpan = vis.reduce((m, a) => Math.max(m, a.span), 1);
+    const touches = a => focus.has(a.a) || focus.has(a.b);
+    const drawOne = (a, strong) => {
+      const xa = sx(st.pos.get(a.a).xc), xb = sx(st.pos.get(a.b).xc);
+      if ((xa < 0 && xb < 0) || (xa > st.w && xb > st.w)) return;
+      const rx = Math.abs(xb - xa) / 2; if (rx < 0.5) return;
+      const below = a.kind === 'salto';
+      const ry = Math.min(rx, below ? down : up);
+      ctx.beginPath(); ctx.ellipse((xa + xb) / 2, y0 + (below ? 7 : -7), rx, ry, 0, below ? 0 : Math.PI, below ? Math.PI : Math.PI * 2);
+      ctx.strokeStyle = arcColor(a, maxSpan);
+      ctx.globalAlpha = strong ? 0.95 : hasFocus ? 0.07 : (a.kind === 'ficha' && !prefs().entity ? 0.22 : 0.45);
+      ctx.lineWidth = strong ? 2 : (a === st.hoverArc ? 2.5 : 1);
+      if (a.kind === 'conexion') ctx.setLineDash([5, 4]); else ctx.setLineDash([]);
+      ctx.stroke();
+    };
+    for (const a of vis) if (!(hasFocus && touches(a)) && a !== st.hoverArc) drawOne(a, false);
+    for (const a of vis) if ((hasFocus && touches(a)) || a === st.hoverArc) drawOne(a, true);
+    ctx.setLineDash([]);
+    drawBands(ctx, y0, st.pos, st.data.reading, 14, true);
+    // bloques resaltados
+    ctx.globalAlpha = 1;
+    for (const id of focus) {
+      const p = st.pos.get(id); if (!p) continue;
+      ctx.fillStyle = st.colors.accent; ctx.fillRect(sx(p.x0), y0 - 9, Math.max(2, sx(p.x1) - sx(p.x0)), 18);
+    }
+    // marcas de salto en el eje
+    ctx.fillStyle = '#e0823d'; ctx.font = '12px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    if (prefs().salto) for (const j of st.data.jumps) { const x = sx(st.pos.get(j.to).x0); if (x < 0 || x > st.w) continue; ctx.fillText(j.dir === 'atras' ? '↶' : '↷', x, y0 + 9); }
+    // leyenda
+    ctx.globalAlpha = 0.9; ctx.fillStyle = st.colors.muted; ctx.font = '11px "Segoe UI", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('↑ enlaces, conexiones y fichas    ↓ saltos temporales (continuidad de la historia)', 10, st.h - 8);
+  }
+  function drawAxes(ctx) {
+    const y1 = 64, y2 = st.h - 64;
+    const focus = focusSet(); const hasFocus = focus.size > 0;
+    const jumpIds = new Set(); for (const j of st.data.jumps) { jumpIds.add(j.from); jumpIds.add(j.to); }
+    // líneas lectura → historia
+    for (const pass of [0, 1]) {
+      for (const id of st.data.reading) {
+        const a = st.pos.get(id), b = st.spos.get(id);
+        const xa = sx(a.xc), xb = sx(b.xc);
+        if ((xa < 0 && xb < 0) || (xa > st.w && xb > st.w)) continue;
+        const strong = hasFocus ? focus.has(id) : jumpIds.has(id);
+        if ((pass === 0) === strong) continue;
+        ctx.beginPath(); ctx.moveTo(xa, y1 + 8); ctx.bezierCurveTo(xa, (y1 + y2) / 2, xb, (y1 + y2) / 2, xb, y2 - 8);
+        const ci = chapterIndex(st.data.info.get(id).chapterId);
+        ctx.strokeStyle = strong && !hasFocus ? '#e0823d' : chapterColor(ci, 1);
+        ctx.globalAlpha = strong ? 0.9 : hasFocus ? 0.06 : 0.32; ctx.lineWidth = strong ? 1.8 : 1;
+        ctx.stroke();
+      }
+    }
+    drawBands(ctx, y1, st.pos, st.data.reading, 14, true);
+    drawBands(ctx, y2, st.spos, st.data.story, 14, false);
+    ctx.globalAlpha = 1;
+    for (const id of focus) {
+      const a = st.pos.get(id), b = st.spos.get(id); if (!a) continue;
+      ctx.fillStyle = st.colors.accent;
+      ctx.fillRect(sx(a.x0), y1 - 9, Math.max(2, sx(a.x1) - sx(a.x0)), 18);
+      ctx.fillRect(sx(b.x0), y2 - 9, Math.max(2, sx(b.x1) - sx(b.x0)), 18);
+    }
+    // momentos interpretados bajo el eje de la historia (si hay lugar)
+    ctx.fillStyle = st.colors.muted; ctx.font = '11px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    let lastX = -1e9;
+    for (const id of st.data.story) {
+      const inf = st.data.info.get(id); if (!inf.explicit || !inf.when) continue;
+      const x = sx(st.spos.get(id).xc); if (x < 0 || x > st.w || x - lastX < 70) continue;
+      ctx.fillText(inf.when.length > 14 ? inf.when.slice(0, 13) + '…' : inf.when, x, y2 + 10); lastX = x;
+    }
+    ctx.fillStyle = st.colors.ink; ctx.font = '600 12px "Segoe UI", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('Orden de lectura', 10, 18);
+    ctx.fillText('Orden de la historia' + (st.data.mode === 'manual' ? ' (manual)' : ''), 10, st.h - 10);
+  }
+
+  /* ---------- Interacción ---------- */
+  function blockAt(px, py) {
+    const mode = prefs().mode;
+    const lanes = mode === 'ejes' ? [[64, st.pos, st.data.reading], [st.h - 64, st.spos, st.data.story]] : [[Math.round(st.h * 0.6), st.pos, st.data.reading]];
+    for (const [y, map, ids] of lanes) {
+      if (Math.abs(py - y) > 14) continue;
+      const xw = toWorldX(px);
+      let lo = 0, hi = ids.length - 1;
+      while (lo <= hi) { const mid = (lo + hi) >> 1; const p = map.get(ids[mid]); if (xw < p.x0) hi = mid - 1; else if (xw >= p.x1) lo = mid + 1; else return ids[mid]; }
+      // bloques muy finos: el más cercano a menos de 4 px
+      const near = ids.find(id => Math.abs(sx(map.get(id).xc) - px) < 4);
+      if (near) return near;
+    }
+    return null;
+  }
+  function arcAt(px, py) {
+    if (prefs().mode !== 'arcos') return null;
+    const y0 = Math.round(st.h * 0.6), up = y0 - 40, down = st.h - y0 - 24;
+    let best = null, bd = 5;
+    for (const a of st.arcs) {
+      if (!arcVisible(a)) continue;
+      const xa = sx(st.pos.get(a.a).xc), xb = sx(st.pos.get(a.b).xc);
+      if (px < Math.min(xa, xb) || px > Math.max(xa, xb)) continue;
+      const rx = Math.abs(xb - xa) / 2; if (rx < 1) continue;
+      const below = a.kind === 'salto'; const ry = Math.min(rx, below ? down : up);
+      const cx = (xa + xb) / 2; const u = (px - cx) / rx;
+      const dy = ry * Math.sqrt(Math.max(0, 1 - u * u));
+      const y = below ? y0 + 7 + dy : y0 - 7 - dy;
+      const d = Math.abs(py - y);
+      if (d < bd) { bd = d; best = a; }
+    }
+    return best;
+  }
+  function label(id) { const b = U.P().blocks[id]; return b ? Model.blockLabel(b, U.textOf(id)).text : '?'; }
+  function chapterTitle(id) { const ch = Model.chapterOf(U.P(), id); return ch ? ch.title : ''; }
+  function tip(html, px, py) {
+    const t = $('#tlTip'); if (!html) { t.hidden = true; return; }
+    t.innerHTML = html; t.hidden = false;
+    t.style.left = Math.min(st.w - 260, px + 14) + 'px'; t.style.top = Math.max(4, py - 50) + 'px';
+  }
+  function blockTip(id) {
+    const inf = st.data.info.get(id);
+    const j = st.data.jumps.find(x => x.to === id);
+    return '<b>' + escapeHTML(label(id)) + '</b><span>' + escapeHTML(chapterTitle(id)) + (inf.when ? ' · ' + escapeHTML(inf.when) : '') + '</span>' +
+      (j ? '<span class="tl-tipjump">' + (j.dir === 'atras' ? '↶ salto atrás' : '↷ salto adelante') + (j.dist ? ': ' + escapeHTML(j.dist) : '') + '</span>' : '') +
+      '<span>Lectura ' + (st.data.rIndex.get(id) + 1) + ' · Historia ' + (st.data.sIndex.get(id) + 1) + ' · clic: abrir</span>';
+  }
+  function arcTip(a) {
+    const kind = { salto: 'Continuidad temporal', enlace: 'Enlace [[' + (a.label || '') + ']]', conexion: 'Conexión' + (a.label ? ' «' + a.label + '»' : ''), ficha: 'Aparición de ' + ((G.entity(U.P(), a.entityId) || {}).name || 'ficha') }[a.kind];
+    return '<b>' + escapeHTML(kind) + '</b><span>' + escapeHTML(label(a.a)) + ' ↔ ' + escapeHTML(label(a.b)) + '</span><span>' + U.plural(a.span, 'bloque', 'bloques') + ' de distancia en la lectura</span>';
+  }
+  function localXY(e) { const r = st.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function bindCanvas() {
+    const c = st.canvas;
+    c.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const [px] = localXY(e);
+      try { c.setPointerCapture(e.pointerId); } catch (_) {}
+      st.drag = { px, tx0: st.tx, moved: false };
+    });
+    c.addEventListener('pointermove', e => {
+      const [px, py] = localXY(e);
+      if (st.drag) {
+        if (Math.abs(px - st.drag.px) > 3) st.drag.moved = true;
+        if (st.drag.moved) { st.tx = st.drag.tx0 + px - st.drag.px; c.style.cursor = 'grabbing'; requestDraw(); }
+        return;
+      }
+      const id = blockAt(px, py);
+      const arc = id ? null : arcAt(px, py);
+      if (id !== st.hover || arc !== st.hoverArc) { st.hover = id; st.hoverArc = arc; requestDraw(); }
+      c.style.cursor = id ? 'pointer' : 'grab';
+      tip(id ? blockTip(id) : arc ? arcTip(arc) : null, px, py);
+    });
+    const end = e => {
+      const d = st.drag; st.drag = null; if (!d) return;
+      c.style.cursor = 'grab';
+      if (!d.moved) { const [px, py] = localXY(e); const id = blockAt(px, py); if (id) openBlock(id); }
+    };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('mouseleave', () => { if (!st.drag) { st.hover = null; st.hoverArc = null; tip(null); requestDraw(); } });
+    c.addEventListener('wheel', e => {
+      e.preventDefault();
+      const [px] = localXY(e);
+      const xw = toWorldX(px);
+      const f = Math.exp(-(e.deltaY || e.deltaX) * 0.0018);
+      st.k = Math.max(1, Math.min(600, st.k * f));
+      st.tx = px - M - xw * base() * st.k;
+      clampPan(); requestDraw();
+    }, { passive: false });
+  }
+  function clampPan() { const total = st.world * base() * st.k; st.tx = Math.min(st.w * 0.5, Math.max(-(total - st.w * 0.5), st.tx)); }
+  function resize() {
+    const stage = $('#tlStage'); if (!stage || !st.canvas) return;
+    const r = stage.getBoundingClientRect();
+    const w = Math.max(200, r.width || stage.clientWidth || 900), h = Math.max(200, r.height || stage.clientHeight || 500);
+    const ratio = st.w ? w / st.w : 1;
+    st.tx *= ratio; st.w = w; st.h = h; st.dpr = window.devicePixelRatio || 1;
+    st.canvas.width = Math.round(w * st.dpr); st.canvas.height = Math.round(h * st.dpr);
+    st.canvas.style.width = w + 'px'; st.canvas.style.height = h + 'px';
+    requestDraw();
+  }
+  function openBlock(id) { U.setView(S.prefs.lastTextView && !['mapa', 'tiempo'].includes(S.prefs.lastTextView) ? S.prefs.lastTextView : 'editor'); U.selectBlock(id, { focus: true }); }
+
+  /* ---------- Barra de herramientas ---------- */
+  function renderToolbar() {
+    const f = prefs(); const p = U.P();
+    const counts = {}; for (const a of st.arcs) counts[a.kind] = (counts[a.kind] || 0) + 1;
+    const seg = (id, opts, cur) => '<div class="seg" id="' + id + '">' + opts.map(([v, l]) => '<button data-v="' + v + '" class="' + (cur === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
+    const ents = p.entities.filter(e => st.appearances.has(e.id)).sort((a, b) => st.appearances.get(b.id).length - st.appearances.get(a.id).length);
+    $('#tlToolbar').innerHTML = seg('tlMode', [['arcos', 'Arcos'], ['ejes', 'Dos ejes'], ['orden', 'Orden de la historia']], f.mode) +
+      (f.mode !== 'orden' ? '<div class="chips">' + KINDS.map(([k, name, col]) => '<button class="chip' + (f[k] ? ' on' : '') + '" data-k="' + k + '"><i style="background:' + (col || 'var(--accent)') + '"></i>' + name + ' <span>' + fmtNum(counts[k] || 0) + '</span></button>').join('') + '</div>' : '') +
+      '<select id="tlChapter" title="Resaltar un capítulo"><option value="">Todos los capítulos</option>' + p.chapters.map(c => '<option value="' + c.id + '"' + (f.chapter === c.id ? ' selected' : '') + '>' + escapeHTML(c.title) + '</option>').join('') + '</select>' +
+      '<select id="tlEntity" title="Seguir a un personaje u otra ficha"><option value="">Ninguna ficha</option>' + ents.map(e => '<option value="' + e.id + '"' + (f.entity === e.id ? ' selected' : '') + '>' + escapeHTML(e.name) + ' (' + st.appearances.get(e.id).length + ')</option>').join('') + '</select>' +
+      (f.mode === 'arcos' ? seg('tlColor', [['tipo', 'Color por tipo'], ['distancia', 'por distancia']], f.color) : '') +
+      (f.mode !== 'orden' ? seg('tlScale', [['bloques', 'Un lugar por bloque'], ['palabras', 'por palabras']], f.scale) + '<button id="tlFit">Encuadrar</button>' : '');
+    $$('#tlMode button').forEach(b => b.addEventListener('click', () => { f.mode = b.dataset.v; U.savePrefs(); render(); }));
+    $$('#tlToolbar .chip').forEach(b => b.addEventListener('click', () => { f[b.dataset.k] = !f[b.dataset.k]; U.savePrefs(); renderToolbar(); requestDraw(); }));
+    $('#tlChapter').addEventListener('change', e => {
+      f.chapter = e.target.value; U.savePrefs();
+      if (f.mode === 'orden') { renderOrder(); return; }
+      if (f.chapter) { const ch = Model.chapter(p, f.chapter); const ids = ch.blocks.filter(id => st.pos.has(id)); if (ids.length) fit([st.pos.get(ids[0]).x0, st.pos.get(ids[ids.length - 1]).x1]); }
+      else fit(); requestDraw();
+    });
+    $('#tlEntity').addEventListener('change', e => { f.entity = e.target.value; U.savePrefs(); if (f.mode === 'orden') renderOrder(); else requestDraw(); });
+    const col = $('#tlColor'); if (col) $$('button', col).forEach(b => b.addEventListener('click', () => { f.color = b.dataset.v; U.savePrefs(); renderToolbar(); requestDraw(); }));
+    const sc = $('#tlScale'); if (sc) $$('button', sc).forEach(b => b.addEventListener('click', () => { f.scale = b.dataset.v; U.savePrefs(); layout(); renderToolbar(); fit(); }));
+    const fb = $('#tlFit'); if (fb) fb.addEventListener('click', () => { f.chapter = ''; U.savePrefs(); renderToolbar(); fit(); });
+  }
+
+  /* ---------- Orden de la historia (lista) ---------- */
+  function interp(id) {
+    const inf = st.data.info.get(id);
+    if (!inf.when) return '';
+    if (inf.parsed.kind === 'none') return '<span class="tl-warn" title="No reconozco este momento: el bloque se ordena junto al anterior en la lectura">?</span>';
+    if (!inf.explicit) return '<span class="tl-warn" title="Es relativo, pero ningún bloque anterior tiene un momento: se ordena junto al anterior">relativo</span>';
+    let s = '';
+    const key = inf.key;
+    if (Math.abs(key) > 50 * 365.25) { const y = Math.floor(key / 365.25); const m = Math.floor((key - y * 365.25) / 30.44); s = (inf.parsed.kind === 'abs' && inf.parsed.year != null && !inf.approx ? ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Math.max(0, Math.min(11, m))] + ' ' : '') + (y < 0 ? -y + ' a. C.' : y); }
+    else s = 'día ' + (Math.round(key * 10) / 10);
+    return '<span class="tl-key' + (inf.approx ? ' approx' : '') + '">' + (inf.approx ? '≈ ' : '') + escapeHTML(String(s)) + '</span>';
+  }
+  function renderOrder() {
+    const box = $('#tlOrder'); const p = U.P(); const f = prefs();
+    if (st.sortable) { try { st.sortable.destroy(); } catch (_) {} st.sortable = null; }
+    const jumpTo = new Map(st.data.jumps.map(j => [j.to, j]));
+    const hl = new Set();
+    if (f.entity && st.appearances.get(f.entity)) st.appearances.get(f.entity).forEach(id => hl.add(id));
+    if (f.chapter) { const ch = Model.chapter(p, f.chapter); if (ch) ch.blocks.forEach(id => hl.add(id)); }
+    box.innerHTML = '<div class="tl-order-head"><div><b>Orden de la historia</b> · ' + (st.data.mode === 'manual' ? '<span class="tl-mode manual">manual</span>' : '<span class="tl-mode">automático, según los momentos</span>') + '</div>' +
+      '<span class="hint">Escribí cuándo pasa cada bloque: «1987», «marzo de 1987», «día 3», «tres años antes», «al día siguiente», «mientras tanto». Arrastrá las filas para ordenarlas a mano.</span>' +
+      (st.data.mode === 'manual' ? '<button id="tlAuto">Volver a ordenar por los momentos</button>' : '') + '</div>' +
+      '<div class="tl-order-body"><ol id="tlList" class="tl-list">' + st.data.story.map(id => {
+        const b = p.blocks[id]; const inf = st.data.info.get(id); const j = jumpTo.get(id);
+        const ci = chapterIndex(inf.chapterId);
+        return '<li data-id="' + id + '" class="' + (hl.size && !hl.has(id) ? 'dim' : '') + '"><span class="tl-handle" title="Arrastrar">⋮⋮</span>' +
+          '<i style="background:' + chapterColor(ci) + '"></i><span class="tl-ch">' + escapeHTML(chapterTitle(id)) + ' · ' + (st.data.rIndex.get(id) + 1) + '</span>' +
+          '<button class="tl-label" data-open="' + id + '">' + escapeHTML(label(id)) + '</button>' +
+          '<input class="tl-when" data-when="' + id + '" value="' + escapeHTML((b.story && b.story.when) || '') + '" placeholder="¿cuándo pasa?">' + interp(id) +
+          (j ? '<span class="tl-jump ' + j.dir + '" title="Salto en la lectura">' + (j.dir === 'atras' ? '↶' : '↷') + (j.dist ? ' ' + escapeHTML(j.dist) : '') + '</span>' : '') + '</li>';
+      }).join('') + '</ol>' +
+      '<aside class="tl-jumps"><h4>Saltos en la lectura (' + st.data.jumps.length + ')</h4>' +
+      (st.data.jumps.length ? '<ul>' + st.data.jumps.map(j => '<li><button data-open="' + j.to + '"><b>' + (j.dir === 'atras' ? '↶ atrás' : '↷ adelante') + (j.dist ? ' ' + escapeHTML(j.dist) : '') + '</b><span>' + escapeHTML(chapterTitle(j.to)) + ': ' + escapeHTML(label(j.to)) + '</span></button></li>').join('') + '</ul>' : '<p class="hint">La historia se cuenta en orden: no hay saltos. Cuando escribas momentos que van hacia atrás o hacia adelante, aparecen acá.</p>') +
+      '</aside></div>';
+    $$('[data-open]', box).forEach(b => b.addEventListener('click', () => openBlock(b.dataset.open)));
+    $$('.tl-when', box).forEach(inp => {
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+      inp.addEventListener('change', () => {
+        const b = p.blocks[inp.dataset.when]; if (!b) return;
+        b.story = Object.assign({ order: null }, b.story, { when: inp.value.trim() });
+        S.saver.markProject();
+        if (inp.dataset.when === S.current) $('#blockWhen').value = b.story.when;
+        const keepFocusNext = inp.closest('li').nextElementSibling;
+        recompute(); renderOrder();
+        const next = keepFocusNext && $('.tl-when[data-when="' + keepFocusNext.dataset.id + '"]', box);
+        if (next && document.activeElement === document.body) next.focus();
+      });
+    });
+    const auto = $('#tlAuto', box); if (auto) auto.addEventListener('click', () => { T.setAuto(p); S.saver.markProject(); recompute(); renderOrder(); });
+    if (window.Sortable) st.sortable = window.Sortable.create($('#tlList', box), {
+      handle: '.tl-handle', animation: 150, ghostClass: 'drop-ghost-light',
+      onEnd: () => { const order = $$('#tlList li', box).map(li => li.dataset.id); T.setManual(p, order); S.saver.markProject(); setTimeout(() => { recompute(); renderOrder(); }, 0); }
+    });
+  }
+
+  /* ---------- Mostrar ---------- */
+  function render() {
+    const f = prefs();
+    renderToolbar();
+    const orden = f.mode === 'orden';
+    $('#tlStage').hidden = orden; $('#tlOrder').hidden = !orden;
+    if (orden) renderOrder(); else { resize(); requestDraw(); }
+  }
+  function show() {
+    st.visible = true;
+    if (!st.bound) {
+      st.canvas = $('#tlCanvas'); st.ctx = st.canvas.getContext ? st.canvas.getContext('2d') : null;
+      bindCanvas(); st.bound = true;
+      if (window.ResizeObserver) new ResizeObserver(() => { if (st.visible && prefs().mode !== 'orden') resize(); }).observe($('#tlStage'));
+    }
+    readColors(); recompute(); render();
+  }
+  function hide() { st.visible = false; tip(null); }
+  U.hooks.change.push(() => { if (!st.visible) return; clearTimeout(st.timer); st.timer = setTimeout(() => { recompute(); if (prefs().mode === 'orden') { if (!document.activeElement || !document.activeElement.classList.contains('tl-when')) renderOrder(); } else { renderToolbar(); requestDraw(); } }, 300); });
+  U.hooks.close.push(() => { st.data = null; st.arcs = []; st.k = 1; st.tx = 0; hide(); });
+
+  U.timeline = { show, hide, state: st, recompute, render, readColors: () => { if (st.visible) { readColors(); requestDraw(); } }, fit };
 })();
 
 </script>

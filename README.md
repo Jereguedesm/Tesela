@@ -19,6 +19,7 @@ Cada versión tiene su tag (`v1.0` … `v7.0`) y su commit; `tesela.html` es sie
 - **v1.2:** La app pasa a llamarse Tesela, con logo propio. Arreglo de la grilla con el índice oculto o la ventana angosta; diseño responsivo.
 - **v2.0:** Versiones de bloque, capítulo y obra, manuales y automáticas; comparar por párrafos y palabras; restaurar con copia previa. Exportar a Word (DOCX) y a PDF (por impresión del navegador). Pantalla de inicio rediseñada con proyectos recientes.
 - **v3.0:** Vista Mapa (Alt+4): grafo tipo Obsidian de bloques, capítulos y fichas. Fichas de personaje, lugar, objeto, tema y perspectiva; conexiones con etiqueta. Enlaces [[Nombre]] con autocompletado; Ctrl+clic abre la ficha; renombrar actualiza las menciones.
+- **v4.0:** Vista Tiempo (Alt+5) con tres modos: Arcos (saltos temporales y menciones dibujados como arcos), Dos ejes (orden de lectura frente a orden de la historia) y Orden de la historia. Momentos por escena, con fechas o expresiones relativas («tres años antes», «al día siguiente»).
 
 ## Licencia
 
