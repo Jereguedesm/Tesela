@@ -19,4 +19,8 @@ El código propio de Tesela se distribuye bajo la licencia MIT (ver [LICENSE](LI
 - **Multilingual Central Repository 3.0** (Gonzalez-Agirre, Laparra y Rigau, 2012), vía Open Multilingual Wordnet 1.4, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/): palabras en español por sentido. Exige atribución, enlace a la licencia e indicar cambios: se reorganizaron los datos en el formato de Tesela.
 - **WordNet 3.0**: glosas en inglés de cada sentido (misma licencia que arriba).
 
+## Listas de frecuencia (dic/tesela-freq-*.txt.gz, embebidas en tesela.html)
+
+- **FrequencyWords** de Hermit Dave (listas de 50 mil palabras en español e inglés, derivadas de subtítulos de OpenSubtitles). El código del proyecto es MIT (`licenses/FrequencyWords-MIT.txt`) y las listas son CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Exige atribución, enlace a la licencia, indicar cambios (se recortaron y comprimieron) y que las listas derivadas se compartan bajo la misma licencia: los archivos `tesela-freq-*` quedan bajo CC BY-SA 4.0.
+
 El texto de la licencia WordNet en `licenses/WordNet-3.0.txt` es una transcripción del aviso oficial de Princeton.
