@@ -10,6 +10,13 @@ Editor de novelas de uso personal. Es un único archivo HTML que funciona sin co
 
 Formato de la carpeta del proyecto: `project.json` (orden, capítulos, fichas y conexiones), `bloques/<id>.md` (un Markdown por bloque), `.versiones/` y `.papelera/`.
 
+## Diccionarios
+
+Los diccionarios no van dentro del HTML por su tamaño. Están en `dic/`: `tesela-dic-es.json.gz` y `tesela-dic-en.json.gz`.
+
+- Abrir el panel de diccionario (Shift+F7, Alt+S o el botón del libro) y elegir los dos archivos una sola vez: quedan guardados en el navegador.
+- Fuentes y licencias en [NOTICE.md](NOTICE.md).
+
 ## Versiones
 
 Cada versión tiene su tag (`v1.0` … `v7.0`) y su commit; `tesela.html` es siempre la versión del commit.
@@ -21,7 +28,8 @@ Cada versión tiene su tag (`v1.0` … `v7.0`) y su commit; `tesela.html` es sie
 - **v3.0:** Vista Mapa (Alt+4): grafo tipo Obsidian de bloques, capítulos y fichas. Fichas de personaje, lugar, objeto, tema y perspectiva; conexiones con etiqueta. Enlaces [[Nombre]] con autocompletado; Ctrl+clic abre la ficha; renombrar actualiza las menciones.
 - **v4.0:** Vista Tiempo (Alt+5) con tres modos: Arcos (saltos temporales y menciones dibujados como arcos), Dos ejes (orden de lectura frente a orden de la historia) y Orden de la historia. Momentos por escena, con fechas o expresiones relativas («tres años antes», «al día siguiente»).
 - **v5.0:** Lector en voz alta (Alt+L) por bloque, capítulo u obra, con resaltado de la frase que se lee. Voz por idioma (prefiere voces locales), velocidad y tono ajustables.
+- **v6.0:** «--» se convierte en raya mientras se escribe. Diccionario y sinónimos sin conexión, en español e inglés (archivos aparte en dic/); panel con Shift+F7 o Alt+S. Exportar a EPUB 3.
 
 ## Licencia
 
-El código de Tesela es software libre bajo la licencia MIT (ver [LICENSE](LICENSE)). Las librerías embebidas mantienen sus propias licencias (ver `licenses/`).
+El código de Tesela es software libre bajo la licencia MIT (ver [LICENSE](LICENSE)). Los diccionarios y listas de frecuencia de `dic/` y las librerías embebidas mantienen sus propias licencias, detalladas en [NOTICE.md](NOTICE.md).
