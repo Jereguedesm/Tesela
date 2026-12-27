@@ -133,7 +133,7 @@ body.dragging-block .blocks:empty { min-height: 30px; border: 1px dashed var(--c
 
 /* ----- Hoja: editor ----- */
 #editorPane, #compiledPane { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--sheet); }
-.scroller { flex: 1; overflow-y: auto; position: relative; }
+.scroller { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; }
 .column { max-width: var(--col); margin: 0 auto; padding: 28px 24px 40vh; position: relative; }
 /* Tiradores de ancho de la columna (bordes izquierdo y derecho de la hoja) */
 .col-handle { position: absolute; top: 0; bottom: 0; width: 14px; cursor: ew-resize; z-index: 3; touch-action: none; }
@@ -234,7 +234,7 @@ body.resizing-col *, body.resizing-side * { cursor: ew-resize !important; }
 <div id="start">
   <div class="start-card">
     <div class="start-brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="4" width="22" height="7" rx="2" fill="currentColor"/><rect x="9" y="13" width="18" height="7" rx="2" fill="currentColor" opacity=".75"/><rect x="5" y="22" width="22" height="6" rx="2" fill="currentColor" opacity=".5"/></svg><h1>Editor de novelas</h1></div>
-    <p class="muted">Versión 1.0 · todo se guarda en una carpeta de tu disco, sin internet.</p>
+    <p class="muted">Versión 1.1 · todo se guarda en una carpeta de tu disco, sin internet.</p>
     <div id="unsupported" class="warn" hidden>
       Este navegador no permite abrir carpetas del disco (File System Access API), así que no puede guardar.
       Usá <b>Edge</b> o <b>Chrome</b> de escritorio.
@@ -1025,7 +1025,7 @@ ${n.innerHTML}
 (function () {
   'use strict';
   const EN = window.EN;
-  EN.VERSION = '1.0';
+  EN.VERSION = '1.1';
   const { Model, Persist, Compile, Saver, PATHS } = EN;
   const { countWords, escapeHTML, fmtNum } = EN.util;
   const $ = (sel, root) => (root || document).querySelector(sel);

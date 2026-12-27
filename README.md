@@ -15,6 +15,7 @@ Formato de la carpeta del proyecto: `project.json` (orden, capítulos, fichas y 
 Cada versión tiene su tag (`v1.0` … `v7.0`) y su commit; `tesela.html` es siempre la versión del commit.
 
 - **v1.0:** Bloques de texto dentro de capítulos, reordenables arrastrando; el texto final se arma solo con ese orden. Editor visual con controles al estilo de Substack; cada bloque se guarda como Markdown. Vista «Texto final» compilada, temas de hoja blanco, sepia, negro y gris oscuro, tipografía editable. Proyecto en una carpeta del disco (File System Access API) con autoguardado; idioma por bloque; modo de prueba sin guardar.
+- **v1.1:** Ancho de la columna de texto ajustable arrastrando, en Editor y en Texto final (doble clic vuelve al ancho por defecto). Índice lateral ensanchable; arreglo del corrimiento lateral de la vista.
 
 ## Licencia
 
