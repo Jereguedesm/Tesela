@@ -1,6 +1,6 @@
 # Tesela
 
-Editor de textos y proyectos de escritura: novelas, cuentos, ensayos, tesis o cualquier texto largo que se arme por partes. Es un único archivo HTML que funciona sin conexión, en la PC y en el celular: no tiene servidor y no manda datos a ningún lado. El texto se escribe en bloques que se reordenan arrastrando, y el texto final se arma solo con ese orden.
+Editor de textos y proyectos de escritura: novelas, cuentos, ensayos, tesis o cualquier texto largo que se arme por partes. Es un único archivo HTML que funciona sin conexión, en la PC y en el celular: no tiene servidor y no manda datos a ningún lado, salvo a tu propio Google Drive si lo conectás. El texto se escribe en bloques que se reordenan arrastrando, y el texto final se arma solo con ese orden.
 
 ## Requisitos
 
@@ -30,6 +30,31 @@ Todo se guarda solo mientras escribís (Ctrl+S fuerza el guardado). El logo vuel
 - El diccionario, la búsqueda y el revisor se abren a pantalla completa. Para buscar sinónimos, seleccioná la palabra y tocá el botón del libro.
 - **Pasar un proyecto entre la PC y el celular:** Exportar → **Proyecto completo (.zip)** (o ⋯ → Exportar proyecto) y, en el otro equipo, **Importar un proyecto (.zip)…** en el inicio. En la PC se puede importar en una carpeta o en el navegador. En el celular se puede guardar el .zip o mandarlo directo a Drive con «Compartir…».
 - Lo guardado en el navegador queda en ese navegador y en ese teléfono. Tesela pide que no se borre al liberar espacio, pero borrar los datos del sitio lo elimina: conviene exportar el .zip de vez en cuando.
+
+## Google Drive (opcional)
+
+Tesela puede guardar proyectos en tu Google Drive para seguirlos desde cualquier equipo. Es gratis y no hace falta ningún servidor: el navegador habla directo con Drive.
+
+- **Abrir o crear:** en el inicio, **Abrir mis proyectos de Google Drive…** conecta con tu cuenta y lista tus proyectos; después, **Proyecto nuevo en Drive…**. Con un proyecto abierto (de una carpeta o del navegador), el botón de la nube → **Copiar a Drive** lo sube y pasás a trabajar sobre la copia; el original queda como estaba.
+- **Dónde queda:** en «Mi unidad», carpeta **Tesela (proyectos)**, con el mismo formato que en el disco (una carpeta por proyecto, `project.json`, `bloques/`, `.versiones/`, `.papelera/`).
+- **Qué ve Tesela:** solo lo que crea ella (permiso `drive.file`). No puede leer ni tocar el resto de tu Drive.
+- **Sin conexión:** Tesela guarda primero en el equipo y sube unos segundos después. Sin internet seguís escribiendo; el botón de la nube muestra lo pendiente y sube solo cuando vuelve la conexión, también si cerraste la pestaña en el medio.
+- **Dos equipos:** cada subida marca qué equipo guardó. Si el proyecto cambió desde otro equipo, Tesela avisa antes de pisar nada: sin cambios propios pendientes, **Cargar los cambios**; con cambios propios, **Traer lo de Drive** (tus cambios quedan como copia en el navegador) o **Subir lo de este equipo** (lo de Drive queda en el historial de versiones de Drive). Las versiones y la papelera se bajan recién cuando se usan.
+- **Google Docs:** Exportar → **Google Docs** sube el texto final como documento de Google (con los estilos del DOCX) en la carpeta Tesela (proyectos). Va en un solo sentido; la segunda vez pregunta si actualiza el mismo Doc o crea otro. Para traer texto de Docs: descargarlo como DOCX y usar Importar.
+- **La sesión dura una hora:** cuando vence, lo escrito sigue guardado en el equipo y el botón de la nube pide **Reconectar**.
+
+### Configurar el ID de cliente (una vez, gratis)
+
+Google pide que cada app tenga su propio ID de cliente. Se crea en un proyecto de Google Cloud sin facturación (no pide tarjeta):
+
+1. En https://console.cloud.google.com crear un proyecto (por ejemplo «Tesela»).
+2. **APIs y servicios → Biblioteca →** «Google Drive API» → **Habilitar**.
+3. **Google Auth Platform → Comenzar:** nombre «Tesela», tu correo de asistencia, público **Externo**.
+4. **Público → Usuarios de prueba:** agregar tu cuenta de Gmail (la app queda en modo prueba; Google muestra «Google no verificó esta app» → Continuar).
+5. **Acceso a datos → Agregar o quitar permisos:** `.../auth/drive.file`.
+6. **Clientes → Crear cliente →** Aplicación web, **Orígenes autorizados de JavaScript:** `https://jereguedesm.github.io` (y el origen desde donde la sirvas, si es otro). Copiar el ID (termina en `.apps.googleusercontent.com`).
+
+El ID no es secreto: va en `BUILT_IN_CLIENT_ID` de `src/ui-drive.js`, o se pega en el panel de Drive de la app (queda en ese navegador).
 
 ## La carpeta del proyecto
 
@@ -130,6 +155,7 @@ Cada versión tiene su commit y su tag; `tesela.html` es siempre el de ese commi
 - **v4.0:** Vista Tiempo (Alt+5) con tres modos: Arcos (saltos temporales y menciones dibujados como arcos), Dos ejes (orden de lectura frente a orden de la historia) y Orden de la historia. Momentos por escena, con fechas o expresiones relativas («tres años antes», «al día siguiente»).
 - **v5.0:** Lector en voz alta (Alt+L) por bloque, capítulo u obra, con resaltado de la frase que se lee. Voz por idioma (prefiere voces locales), velocidad y tono ajustables.
 - **v6.0:** «--» se convierte en raya mientras se escribe. Diccionario y sinónimos sin conexión, en español e inglés (archivos aparte en dic/); panel con Shift+F7 o Alt+S. Exportar a EPUB 3.
+- **v8.1:** Proyectos en Google Drive (abrir, crear, copiar el abierto), trabajo sin conexión con subida en segundo plano, aviso de cambios desde otro equipo con opciones para traer o subir, exportación a Google Docs.
 - **v8.0:** Funciona en el celular: barra compacta con menú ⋯, índice deslizable, arrastre táctil, Mapa y Tiempo con pellizco y paneles a pantalla completa. Proyectos guardados en el navegador cuando no hay acceso a carpetas, y exportar e importar el proyecto completo como .zip. Se puede abrir desde GitHub Pages e instalar como app sin conexión (manifest y service worker). Diccionarios descargables desde el sitio. El botón de inicio pasa a «Empezar un proyecto nuevo…».
 - **v7.0:** Buscar y reemplazar en toda la obra (Ctrl+F, Ctrl+H). Importar DOCX, Markdown o texto plano. Copia de seguridad automática en otra carpeta. Estado por bloque (idea, borrador, revisado, final). Revisor tipográfico y de estilo sin IA (Alt+R). Modo foco (Ctrl+Shift+F). Se suman las fuentes modulares (src/), las pruebas (tests/), las herramientas (tools/) y el script de armado (build.mjs).
 
@@ -149,10 +175,12 @@ src/
 ├── dict.js               consulta de diccionario y formas base
 ├── review.js             reglas del revisor
 ├── importer.js           importación DOCX/MD/TXT
+├── drive.js              Google Drive: API REST y sincronización de un proyecto (copia local + cola de subida)
 ├── app.js                interfaz principal (expone EN.ui y EN.app)
 ├── ui-*.js               paneles: versiones, exportar, mapa, tiempo, lector, diccionario,
 │                         búsqueda, importar, copias, revisor, foco
 ├── ui-portable.js        celular: proyectos en el navegador, .zip, menú ⋯, instalación como app
+├── ui-drive.js           Google Drive: conexión, lista en el inicio, estado, avisos, Google Docs
 └── sw.js                 plantilla del service worker (build.mjs lo copia a la raíz con la versión)
 index.html, manifest.webmanifest, sw.js, icons/   para GitHub Pages e instalar como app
 vendor/
@@ -163,6 +191,9 @@ dic/                      diccionarios y listas de frecuencia
 tools/                    build_dicts.py y build_freq.py arman dic/; make_icons.py arma icons/
 tests/run.mjs             pruebas con jsdom
 tests/mobile.mjs          pruebas en Chrome real con pantalla de teléfono (táctil, sin carpetas)
+tests/drive.mjs           sincronización con Drive contra un Drive falso (dos equipos)
+tests/drive-chrome.mjs    carpeta (OPFS) y Drive en Chrome real con dos «PC» y un Drive falso
+tests/fake-drive.mjs      Drive v3 falso en memoria
 ```
 
 Los módulos de `src/` sin DOM (núcleo) se separan de la interfaz, y todos cuelgan del objeto global `EN`.
@@ -175,6 +206,8 @@ npm install --prefix /tmp/deps jsdom           # una vez
 node tests/run.mjs /tmp/deps/node_modules      # corre las pruebas
 npm install --prefix /tmp/deps2 puppeteer-core @sparticuz/chromium   # una vez
 node tests/mobile.mjs /tmp/deps2/node_modules  # pruebas de celular en Chrome real
+node tests/drive.mjs                           # sincronización con Drive (sin dependencias)
+node tests/drive-chrome.mjs /tmp/deps2/node_modules  # Drive y carpetas en Chrome real
 ```
 
 Requiere Node 18 o superior. Las fuentes corresponden a la última versión; las versiones anteriores se conservan solo como HTML armado.

@@ -131,9 +131,10 @@
     const fonts = U.FONTS.filter(f => f[1] !== 'custom').map(f => X.familyName(f[1]));
     if (!fonts.includes(o.font)) fonts.unshift(o.font);
     const radio = (name, val, label, cur) => '<label class="opt"><input type="radio" name="' + name + '" value="' + val + '"' + (cur === val ? ' checked' : '') + '> ' + label + '</label>';
+    if (EN.ui.drive) EN.ui.drive.Auth.preload();
     U.openModal('<h2>Exportar</h2><div class="settings-grid export-grid">' +
       '<label>Qué</label><div>' + radio('xScope', 'obra', 'Obra completa', o.scope) + (ch ? radio('xScope', 'capitulo', 'Capítulo «' + escapeHTML(ch.title) + '»', o.scope) + radio('xScope', 'bloque', 'Bloque actual', o.scope) : '') + '</div>' +
-      '<label>Formato</label><div>' + radio('xFormat', 'docx', 'Word (DOCX)', o.format) + radio('xFormat', 'pdf', 'PDF', o.format) + radio('xFormat', 'epub', 'EPUB (libro electrónico)', o.format) + radio('xFormat', 'zip', 'Proyecto completo (.zip)', o.format) + '</div>' +
+      '<label>Formato</label><div>' + radio('xFormat', 'docx', 'Word (DOCX)', o.format) + radio('xFormat', 'pdf', 'PDF', o.format) + radio('xFormat', 'epub', 'EPUB (libro electrónico)', o.format) + radio('xFormat', 'gdocs', 'Google Docs', o.format) + radio('xFormat', 'zip', 'Proyecto completo (.zip)', o.format) + '</div>' +
       '<label class="x-epub" for="xAuthor">Autor</label><div class="x-epub"><input id="xAuthor" type="text" placeholder="Nombre que figura en el libro" value="' + escapeHTML(o.author || '') + '"></div>' +
       '<label class="x-epub">Portada</label><div class="x-epub">' + radio('xCover', 'generada', 'Generada con el título', o.coverMode || 'generada') + radio('xCover', 'imagen', 'Imagen propia (JPG o PNG)', o.coverMode) + ' <input id="xCoverFile" type="file" accept="image/jpeg,image/png"></div>' +
       '<label for="xFont">Tipografía</label><div><select id="xFont">' + fonts.map(f => '<option' + (f === o.font ? ' selected' : '') + '>' + escapeHTML(f) + '</option>').join('') + '</select> <input id="xSize" type="number" min="8" max="24" step="0.5" value="' + o.sizePt + '" style="width:70px"> pt</div>' +
@@ -159,6 +160,8 @@
           ? 'Un .zip con la carpeta entera del proyecto (bloques, versiones, fichas, papelera). Sirve para pasarlo del celular a la PC o al revés: en el otro equipo, en el inicio, «Importar un proyecto (.zip)».'
           : o.format === 'epub'
           ? 'EPUB 3 con índice, un archivo por capítulo, portada, metadatos e idioma de cada bloque. La tipografía se declara, pero muchos lectores usan la suya o dejan elegirla. Página, márgenes y números de página no se aplican. Para Kindle: mandalo con «Send to Kindle» (acepta EPUB).'
+          : o.format === 'gdocs'
+          ? 'Se sube a tu Google Drive (carpeta «Tesela (proyectos)») como documento de Google, con los mismos estilos que el DOCX. Va en un solo sentido: lo que edites en Docs no vuelve a Tesela; para traer texto de Docs, descargalo como DOCX y usá «Importar». La primera vez pide conectar con Google.'
           : o.format === 'pdf'
           ? 'Se abre el diálogo de impresión: en «Destino» elegí <b>Guardar como PDF</b> y, en «Más opciones», desactivá <b>Encabezados y pies de página</b> del navegador. Los números de página que pone Tesela necesitan Chrome o Edge recientes.'
           : 'Se arma un .docx que abre en Word, LibreOffice o Google Docs, con estilos editables (Cuerpo, Título de capítulo, Cita) y el idioma de cada bloque para el corrector.';
@@ -168,6 +171,7 @@
         read(); close(true);
         try {
           if (o.format === 'zip') { await EN.ui.saveProjectZip(); return; }
+          if (o.format === 'gdocs') { await EN.ui.drive.exportDocs(o); return; }
           if (o.format === 'pdf') exportPdf(o);
           else if (o.format === 'epub') {
             const f = $('#xCoverFile', box).files && $('#xCoverFile', box).files[0];

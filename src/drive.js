@@ -1,0 +1,407 @@
+/* ===================================================================
+ * Tesela — Google Drive (sin DOM)
+ * - DriveApi: llamadas REST a Drive v3 con un token OAuth (permiso drive.file:
+ *   la app solo ve los archivos que creó ella misma).
+ * - DriveSync: un proyecto guardado en una carpeta de Drive, con el mismo formato
+ *   que en disco (project.json, bloques/*.md, .versiones/, .papelera/).
+ *   Trabaja sobre una copia local (IndexedDB) y sube los cambios en segundo plano,
+ *   así que escribir nunca espera a la red y sin conexión no se pierde nada.
+ *   Cambios hechos desde otro equipo: cada subida marca project.json con
+ *   appProperties {dev, devName, at}; si su «version» en Drive no es la última que
+ *   vio este equipo, alguien más guardó y se avisa antes de pisar nada.
+ * =================================================================== */
+(function (global) {
+  'use strict';
+  const EN = global.EN = global.EN || {};
+  const FOLDER = 'application/vnd.google-apps.folder';
+  const GDOC = 'application/vnd.google-apps.document';
+  const FIELDS = 'id,name,mimeType,version,modifiedTime,createdTime,parents,appProperties,trashed';
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const ROOT_NAME = 'Tesela (proyectos)';
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const qstr = s => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+  const split = p => String(p).split('/').filter(Boolean);
+  const dirOf = p => split(p).slice(0, -1).join('/');
+  const baseOf = p => split(p).pop();
+  const mimeOf = p => /\.json$/i.test(p) ? 'application/json' : /\.md$/i.test(p) ? 'text/markdown' : 'text/plain';
+  // Se bajan al abrir; el resto (.versiones, .papelera) se baja cuando se usa.
+  const eager = p => p === 'project.json' || /^bloques\/[^/]+$/.test(p);
+
+  class DriveError extends Error {
+    constructor(msg, extra) { super(msg); this.name = 'DriveError'; Object.assign(this, extra || {}); }
+  }
+
+  /* ---------------- API ---------------- */
+  class DriveApi {
+    // opts: { getToken(force) -> Promise<string>, fetch?, base? }
+    constructor(opts) {
+      this.getToken = opts.getToken;
+      this.base = opts.base || 'https://www.googleapis.com';
+      this._fetch = opts.fetch || ((u, i) => global.fetch(u, i));
+      this.calls = 0;
+    }
+    async req(method, path, o) {
+      o = o || {};
+      const qs = o.query ? '?' + Object.entries(o.query).filter(([, v]) => v != null).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&') : '';
+      const url = this.base + (o.upload ? '/upload/drive/v3' : '/drive/v3') + path + qs;
+      let force = false, netFails = 0;
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const token = await this.getToken(force);
+        const headers = Object.assign({ Authorization: 'Bearer ' + token }, o.headers || {});
+        let res;
+        this.calls++;
+        try { res = await this._fetch(url, { method, headers, body: o.body }); }
+        catch (e) {
+          if (++netFails >= 2) throw new DriveError('Sin conexión con Drive', { offline: true, cause: e });
+          await sleep(500); continue;
+        }
+        if (res.status === 401 && !force) { force = true; continue; }
+        if (res.status === 429 || res.status >= 500) { await sleep(Math.min(8000, 400 * Math.pow(2, attempt))); continue; }
+        if (!res.ok) {
+          let msg = 'Drive respondió ' + res.status;
+          try { const j = await res.json(); if (j && j.error && j.error.message) msg += ': ' + j.error.message; } catch (_) {}
+          throw new DriveError(msg, { status: res.status, auth: res.status === 401 });
+        }
+        if (o.raw) return res.text();
+        if (res.status === 204) return null;
+        const txt = await res.text();
+        return txt ? JSON.parse(txt) : null;
+      }
+      throw new DriveError('Drive no respondió después de varios intentos', { offline: true });
+    }
+    async list(q, fields) {
+      const out = []; let pageToken = null;
+      do {
+        const r = await this.req('GET', '/files', { query: { q, pageSize: 1000, pageToken, spaces: 'drive', orderBy: 'createdTime', fields: 'nextPageToken,files(' + (fields || FIELDS) + ')' } });
+        out.push(...(r.files || [])); pageToken = r.nextPageToken || null;
+      } while (pageToken);
+      return out;
+    }
+    children(folderId) { return this.list(qstr(folderId) + ' in parents and trashed=false'); }
+    get(id, fields) { return this.req('GET', '/files/' + encodeURIComponent(id), { query: { fields: fields || FIELDS } }); }
+    patch(id, meta) { return this.req('PATCH', '/files/' + encodeURIComponent(id), { query: { fields: FIELDS }, headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(meta) }); }
+    trash(id) { return this.patch(id, { trashed: true }); }
+    download(id) { return this.req('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' }, raw: true }); }
+    createFolder(name, parentId, appProperties) {
+      const meta = { name, mimeType: FOLDER, appProperties: appProperties || {} };
+      if (parentId) meta.parents = [parentId];
+      return this.req('POST', '/files', { query: { fields: FIELDS }, headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(meta) });
+    }
+    _multipart(meta, content, mime) {
+      const b = 'tesela' + Math.random().toString(36).slice(2);
+      const head = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + b + '\r\nContent-Type: ' + mime + '\r\n\r\n';
+      const tail = '\r\n--' + b + '--';
+      const body = typeof content === 'string' ? head + content + tail : new Blob([head, content, tail]);
+      return { body, headers: { 'Content-Type': 'multipart/related; boundary=' + b } };
+    }
+    createFile(name, parentId, content, mime, extra) {
+      const meta = Object.assign({ name, parents: [parentId] }, extra || {});
+      const mp = this._multipart(meta, content, mime || mimeOf(name));
+      return this.req('POST', '/files', { upload: true, query: { uploadType: 'multipart', fields: FIELDS }, headers: mp.headers, body: mp.body });
+    }
+    updateFile(id, content, mime, meta) {
+      if (meta) {
+        const mp = this._multipart(meta, content, mime);
+        return this.req('PATCH', '/files/' + encodeURIComponent(id), { upload: true, query: { uploadType: 'multipart', fields: FIELDS }, headers: mp.headers, body: mp.body });
+      }
+      return this.req('PATCH', '/files/' + encodeURIComponent(id), { upload: true, query: { uploadType: 'media', fields: FIELDS }, headers: { 'Content-Type': mime }, body: content });
+    }
+    /* Carpeta raíz de la app en «Mi unidad». Si hubiera dos (dos equipos la crearon a la vez), se usa la más vieja. */
+    async root(create) {
+      const found = await this.list("appProperties has { key='tesela' and value='root' } and trashed=false");
+      const roots = found.filter(f => f.mimeType === FOLDER);
+      if (roots.length) return roots[0];
+      if (!create) return null;
+      return this.createFolder(ROOT_NAME, null, { tesela: 'root' });
+    }
+    async projects(rootId) {
+      const list = await this.list(qstr(rootId) + " in parents and trashed=false and mimeType='" + FOLDER + "'");
+      return list.filter(f => f.appProperties && f.appProperties.tesela === 'project').map(f => ({
+        id: f.id, title: (f.appProperties.title || f.name), words: +(f.appProperties.words || 0) || 0, modified: f.appProperties.at || f.modifiedTime
+      }));
+    }
+    /* Árbol completo de una carpeta: { files: {ruta: meta}, dirs: {ruta: id} }. Ignora documentos de Google y duplicados. */
+    async tree(folderId) {
+      const files = {}, dirs = { '': folderId };
+      const walk = async (id, pre) => {
+        const kids = await this.children(id);
+        const sub = [];
+        for (const k of kids) {
+          const path = pre + k.name;
+          if (k.mimeType === FOLDER) { if (!dirs[path]) { dirs[path] = k.id; sub.push([k.id, path + '/']); } continue; }
+          if (/^application\/vnd\.google-apps\./.test(k.mimeType)) continue;
+          const prev = files[path];
+          if (!prev || String(k.modifiedTime) > String(prev.modifiedTime)) files[path] = k;
+        }
+        await Promise.all(sub.map(([i, p]) => walk(i, p)));
+      };
+      await walk(folderId, '');
+      return { files, dirs };
+    }
+    // Sube un .docx convirtiéndolo en documento de Google (o reemplaza el contenido de uno existente).
+    createDoc(name, parentId, bytes) { return this.createFile(name, parentId, bytes, DOCX, { mimeType: GDOC }); }
+    updateDoc(id, bytes) { return this.updateFile(id, bytes, DOCX); }
+  }
+
+  async function pool(items, n, fn) {
+    const q = items.slice(); const run = async () => { while (q.length) await fn(q.shift()); };
+    await Promise.all(Array.from({ length: Math.min(n, q.length) }, run));
+  }
+
+  /* ---------------- Sincronización de un proyecto ----------------
+   * Implementa la misma interfaz de almacenamiento que FSAStore/IDBStore.
+   * opts: { api, folderId, title, local (Store), state (Store), device: {id, name}, delay, maxWait, onStatus(state, info), onRemoteChange(info) }
+   * Estados: 'saved' | 'pending' | 'syncing' | 'offline' | 'auth' | 'conflict' | 'error'
+   */
+  class DriveSync {
+    constructor(opts) {
+      this.api = opts.api; this.folderId = opts.folderId; this.name = opts.title || 'Proyecto en Drive';
+      this.local = opts.local; this.stateStore = opts.state; this.device = opts.device || { id: 'equipo', name: 'este equipo' };
+      this.delay = opts.delay != null ? opts.delay : 3000; this.maxWait = opts.maxWait != null ? opts.maxWait : 15000;
+      this.onStatus = opts.onStatus || (() => {}); this.onRemoteChange = opts.onRemoteChange || (() => {});
+      this.drive = true;
+      this.files = {}; this.dirs = { '': this.folderId }; this.dirty = {}; this.seen = null; this.rev = 0;
+      this.info = null; this.sentInfo = null;
+      this.timer = null; this.firstDirty = 0; this.inFlight = null; this.failures = 0;
+      this.conflict = null; this.status = 'saved'; this.lastError = null; this.lastSync = null; this.closed = false;
+    }
+    _status(s, info) { this.status = s; try { this.onStatus(s, info); } catch (_) {} }
+    async loadState() {
+      const f = await this.stateStore.readText('files.json');
+      if (f) { try { const j = JSON.parse(f); this.files = j.files || {}; this.dirs = Object.assign({ '': this.folderId }, j.dirs || {}); this.seen = j.seen || null; this.sentInfo = j.sentInfo || null; if (j.title) this.name = j.title; } catch (_) {} }
+      const d = await this.stateStore.readText('dirty.json');
+      if (d) { try { this.dirty = JSON.parse(d) || {}; } catch (_) { this.dirty = {}; } }
+      for (const v of Object.values(this.dirty)) this.rev = Math.max(this.rev, v.rev || 0);
+      return this;
+    }
+    async saveFiles() { await this.stateStore.writeText('files.json', JSON.stringify({ files: this.files, dirs: this.dirs, seen: this.seen, sentInfo: this.sentInfo, title: this.name })); }
+    async saveDirty() { await this.stateStore.writeText('dirty.json', JSON.stringify(this.dirty)); }
+    pendingCount() { return Object.keys(this.dirty).length; }
+    hasPending() { return this.pendingCount() > 0 || this._infoChanged(); }
+
+    /* ---- interfaz de almacenamiento ---- */
+    async readText(path) {
+      const t = await this.local.readText(path);
+      if (t != null) return t;
+      const e = this.files[path];
+      if (!e || this.dirty[path]) return null;
+      let txt;
+      try { txt = await this.api.download(e.id); }
+      catch (err) { if (err && err.status === 404) return null; throw new DriveError('No se pudo bajar ' + path + ' de Drive (' + err.message + ').', { offline: err.offline }); }
+      await this.local.writeText(path, txt);
+      e.local = e.version; this.saveFiles().catch(() => {});
+      return txt;
+    }
+    async writeText(path, text) { await this.local.writeText(path, text); await this._mark(path, 'w'); }
+    async remove(path) {
+      await this.local.remove(path);
+      if (this.files[path]) await this._mark(path, 'd');
+      else if (this.dirty[path]) { delete this.dirty[path]; await this.saveDirty(); }
+    }
+    async listAll() {
+      const set = new Set(await this.local.listAll());
+      for (const p of Object.keys(this.files)) if (!(this.dirty[p] && this.dirty[p].op === 'd')) set.add(p);
+      return [...set].sort();
+    }
+    async list(dir) {
+      const pre = split(dir).join('/'); const p = pre ? pre + '/' : '';
+      return (await this.listAll()).filter(k => k.startsWith(p) && !k.slice(p.length).includes('/')).map(k => k.slice(p.length));
+    }
+    async ensureDir() {}
+    async isEmpty() { return (await this.listAll()).length === 0; }
+    async writeAll(files) { for (const [p, t] of Object.entries(files)) { await this.local.writeText(p, t); this.dirty[p] = { op: 'w', rev: ++this.rev }; } await this.saveDirty(); this._schedule(); }
+
+    async _mark(path, op) {
+      this.dirty[path] = { op, rev: ++this.rev };
+      await this.saveDirty();
+      this._schedule();
+    }
+    // Título y palabras para mostrar en la lista de proyectos (se guardan en la carpeta)
+    setInfo(info) { this.info = { title: String(info.title || this.name).slice(0, 90), words: String(info.words | 0) }; if (info.title) this.name = info.title; if (this._infoChanged()) this._schedule(); }
+    _infoChanged() { return !!this.info && (!this.sentInfo || this.sentInfo.title !== this.info.title || this.sentInfo.words !== this.info.words); }
+    _schedule(now) {
+      if (this.closed) return;
+      if (this.conflict) { this._status('conflict', this.conflict); return; }
+      if (!this.firstDirty) this.firstDirty = Date.now();
+      if (this.status !== 'offline' && this.status !== 'auth' && this.status !== 'error') this._status('pending', this.pendingCount());
+      clearTimeout(this.timer);
+      const wait = now ? 0 : Math.max(0, Math.min(this.delay, this.firstDirty + this.maxWait - Date.now()));
+      this.timer = setTimeout(() => { this.push().catch(() => {}); }, wait);
+    }
+    marker() { return { appProperties: { tesela: 'project-json', dev: this.device.id, devName: String(this.device.name || '').slice(0, 60), at: new Date().toISOString() } }; }
+
+    async _folder(dir) {
+      if (this.dirs[dir]) return this.dirs[dir];
+      const parent = await this._folder(dirOf(dir));
+      const name = baseOf(dir);
+      const existing = (await this.api.list(qstr(parent) + ' in parents and trashed=false and name=' + qstr(name) + " and mimeType='" + FOLDER + "'"))[0];
+      const f = existing || await this.api.createFolder(name, parent);
+      this.dirs[dir] = f.id;
+      return f.id;
+    }
+    async _upload(path, text, withMarker) {
+      const e = this.files[path];
+      const meta = withMarker ? this.marker() : null;
+      let r;
+      if (e) {
+        try { r = await this.api.updateFile(e.id, text, mimeOf(path), meta); }
+        catch (err) { if (err && err.status === 404) { delete this.files[path]; return this._upload(path, text, withMarker); } throw err; }
+      } else {
+        const parent = await this._folder(dirOf(path));
+        r = await this.api.createFile(baseOf(path), parent, text, mimeOf(path), meta || undefined);
+      }
+      this.files[path] = { id: r.id, version: String(r.version), local: String(r.version) };
+      return r;
+    }
+    // ¿Alguien guardó en Drive después de lo último que vio este equipo?
+    async check() {
+      const pj = this.files['project.json'];
+      if (!pj || !this.seen) return null;
+      const m = await this.api.get(pj.id, 'id,version,modifiedTime,appProperties,trashed');
+      if (m.trashed) return { trashed: true };
+      if (String(m.version) === String(this.seen)) return null;
+      const ap = m.appProperties || {};
+      return { version: String(m.version), dev: ap.dev || null, devName: ap.devName || '', at: ap.at || m.modifiedTime, mine: ap.dev === this.device.id };
+    }
+    async checkNow() {
+      if (this.conflict || this.closed) return this.conflict;
+      const c = await this.check();
+      if (c) { this.conflict = c; this._status('conflict', c); try { this.onRemoteChange(c); } catch (_) {} }
+      return c;
+    }
+    async push() {
+      while (this.inFlight) { try { await this.inFlight; } catch (_) {} }
+      if (this.closed) return;
+      clearTimeout(this.timer); this.timer = null; this.firstDirty = 0;
+      if (this.conflict) { this._status('conflict', this.conflict); return; }
+      if (!this.hasPending()) { this._status('saved', this.lastSync); return; }
+      this.inFlight = this._push();
+      try { await this.inFlight; } finally { this.inFlight = null; }
+    }
+    async _push() {
+      this._status('syncing', this.pendingCount());
+      try {
+        if (await this.checkNow()) return;
+        const entries = Object.entries(this.dirty).sort((a, b) => (a[0] === 'project.json') - (b[0] === 'project.json') || a[1].rev - b[1].rev);
+        let markedProject = false;
+        await pool(entries.filter(([p]) => p !== 'project.json'), 4, ([path, d]) => this._pushOne(path, d));
+        const pjEntry = entries.find(([p]) => p === 'project.json');
+        if (pjEntry) { await this._pushOne(pjEntry[0], pjEntry[1], true); markedProject = !!this.files['project.json']; }
+        const pj = this.files['project.json'];
+        if (pj && !markedProject && entries.length) { const r = await this.api.patch(pj.id, this.marker()); pj.version = String(r.version); pj.local = pj.version; }
+        if (pj) this.seen = pj.version;
+        if (this._infoChanged()) {
+          const inf = Object.assign({}, this.info);
+          await this.api.patch(this.folderId, { name: inf.title || this.name, appProperties: { tesela: 'project', title: inf.title, words: inf.words, at: new Date().toISOString() } });
+          this.sentInfo = inf;
+        }
+        await this.saveFiles(); await this.saveDirty();
+        this.failures = 0; this.lastError = null; this.lastSync = new Date();
+        if (this.hasPending()) { this._status('pending', this.pendingCount()); this._schedule(); }
+        else this._status('saved', this.lastSync);
+      } catch (e) {
+        await this.saveFiles().catch(() => {}); await this.saveDirty().catch(() => {});
+        this.failures++; this.lastError = e;
+        const st = e && e.needAuth ? 'auth' : e && e.offline ? 'offline' : 'error';
+        this._status(st, e);
+        if (st !== 'auth') {
+          clearTimeout(this.timer);
+          this.timer = setTimeout(() => { if (this.status !== 'auth') this.push().catch(() => {}); }, Math.min(60000, 3000 * Math.pow(2, this.failures - 1)));
+        }
+      }
+    }
+    async _pushOne(path, d, withMarker) {
+      if (d.op === 'w') {
+        const text = await this.local.readText(path);
+        if (text != null) await this._upload(path, text, withMarker);
+      } else {
+        const e = this.files[path];
+        if (e) { try { await this.api.trash(e.id); } catch (err) { if (!err || err.status !== 404) throw err; } delete this.files[path]; }
+      }
+      if (this.dirty[path] && this.dirty[path].rev === d.rev) delete this.dirty[path];
+    }
+    /* Trae de Drive lo que cambió (no toca lo pendiente de subir). */
+    async pull() {
+      const t = await this.api.tree(this.folderId);
+      this.dirs = t.dirs;
+      const remote = t.files;
+      const downloads = [];
+      for (const [path, m] of Object.entries(remote)) {
+        const v = String(m.version); const known = this.files[path];
+        if (this.dirty[path]) { this.files[path] = Object.assign({}, known || {}, { id: m.id, version: known ? known.version : v, local: known ? known.local : null }); continue; }
+        const haveLocal = known && known.local === v && (await this.local.readText(path)) != null;
+        if (haveLocal) { known.version = v; continue; }
+        if (eager(path)) downloads.push([path, m]);
+        else { await this.local.remove(path); this.files[path] = { id: m.id, version: v, local: null }; }
+      }
+      await pool(downloads, 6, async ([path, m]) => {
+        const txt = await this.api.download(m.id);
+        await this.local.writeText(path, txt);
+        this.files[path] = { id: m.id, version: String(m.version), local: String(m.version) };
+      });
+      for (const path of Object.keys(this.files)) if (!remote[path] && !this.dirty[path]) { delete this.files[path]; await this.local.remove(path); }
+      for (const path of await this.local.listAll()) if (!this.files[path] && !this.dirty[path]) await this.local.remove(path);
+      this.seen = remote['project.json'] ? String(remote['project.json'].version) : null;
+      this.conflict = null;
+      await this.saveFiles();
+      this.lastSync = new Date();
+      return { files: Object.keys(remote).length, downloaded: downloads.length };
+    }
+    /* Resolver un aviso de cambios: quedarse con lo de Drive (lo pendiente de este equipo se descarta;
+     * conviene guardar antes una copia con snapshotLocal) o subir la versión de este equipo encima. */
+    async takeRemote() {
+      this.dirty = {}; await this.saveDirty();
+      for (const p of await this.local.listAll()) await this.local.remove(p);
+      for (const e of Object.values(this.files)) e.local = null;
+      const r = await this.pull();
+      this._status('saved', this.lastSync);
+      return r;
+    }
+    async keepMine() {
+      this._status('syncing', this.pendingCount());
+      const t = await this.api.tree(this.folderId);
+      this.dirs = t.dirs;
+      const localPaths = new Set(await this.local.listAll());
+      const lazyKept = new Set(Object.keys(this.files).filter(p => this.files[p].local == null && !localPaths.has(p) && !(this.dirty[p] && this.dirty[p].op === 'd')));
+      // lo que está en Drive y no en este equipo: a la papelera de Drive
+      for (const [path, m] of Object.entries(t.files)) {
+        if (localPaths.has(path) || lazyKept.has(path)) { if (this.files[path]) this.files[path].id = m.id; else this.files[path] = { id: m.id, version: String(m.version), local: null }; continue; }
+        try { await this.api.trash(m.id); } catch (err) { if (!err || err.status !== 404) throw err; }
+        delete this.files[path];
+      }
+      for (const p of Object.keys(this.files)) if (!t.files[p] && !localPaths.has(p)) delete this.files[p];
+      // lo de este equipo que difiere de Drive (o falta allá): se sube
+      const ups = [...localPaths].filter(p => p !== 'project.json' && (this.dirty[p] || !t.files[p] || String(t.files[p].version) !== String(this.files[p] && this.files[p].version)));
+      await pool(ups, 4, async p => { const txt = await this.local.readText(p); if (txt != null) await this._upload(p, txt, false); });
+      if (localPaths.has('project.json')) await this._upload('project.json', await this.local.readText('project.json'), true);
+      this.dirty = {}; this.conflict = null;
+      this.seen = this.files['project.json'] ? this.files['project.json'].version : null;
+      await this.saveFiles(); await this.saveDirty();
+      this.lastSync = new Date(); this._status('saved', this.lastSync);
+    }
+    // Todos los archivos que hay en este equipo (para guardar una copia antes de descartar)
+    async snapshotLocal() {
+      const out = {};
+      for (const p of await this.local.listAll()) { const t = await this.local.readText(p); if (t != null) out[p] = t; }
+      return out;
+    }
+    async close() {
+      try { await this.push(); } catch (_) {}
+      this.closed = true; clearTimeout(this.timer);
+    }
+  }
+
+  /* Crea un proyecto nuevo en Drive con los archivos dados ({ruta: texto}) y lo deja sincronizado. */
+  async function createProject(api, rootId, title, files, mk) {
+    const folder = await api.createFolder(title || 'Sin título', rootId, { tesela: 'project', title: String(title || 'Sin título').slice(0, 90), words: '0', at: new Date().toISOString() });
+    const sync = mk(folder.id, title);
+    await sync.loadState();
+    for (const [p, t] of Object.entries(files)) { await sync.local.writeText(p, t); sync.dirty[p] = { op: 'w', rev: ++sync.rev }; }
+    await sync.saveDirty();
+    await sync.push();
+    if (sync.status !== 'saved') throw sync.lastError || new DriveError('No se pudo subir el proyecto a Drive.');
+    return sync;
+  }
+
+  EN.Drive = { DriveApi, DriveSync, DriveError, createProject, FOLDER, GDOC, ROOT_NAME, eager };
+})(typeof window !== 'undefined' ? window : globalThis);

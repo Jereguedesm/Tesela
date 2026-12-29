@@ -35,10 +35,13 @@
       <div id="recentEmpty" class="recent-empty" hidden>Todavía no abriste ningún proyecto desde acá. Elegí su carpeta, o una carpeta vacía para empezar uno nuevo.</div>
       <h2 class="start-h" id="browserH" hidden>En este navegador</h2>
       <div id="browserGrid" class="recent-grid"></div>
+      <h2 class="start-h" id="driveH" hidden>En Google Drive</h2>
+      <div id="driveGrid" class="recent-grid"></div>
       <div class="start-links">
         <button id="btnOpen" class="link-btn">Abrir una carpeta…</button>
         <button id="btnNew" class="link-btn">Empezar un proyecto nuevo…</button>
         <button id="btnImportZip" class="link-btn">Importar un proyecto (.zip)…</button>
+        <button id="btnDriveStart" class="link-btn">Abrir mis proyectos de Google Drive…</button>
         <button id="btnDemo" class="link-btn">Probar sin guardar</button>
       </div>
       <div id="startError"></div>
@@ -47,6 +50,7 @@
           <summary>Cómo se guardan tus proyectos</summary>
           <p>En la PC (Edge o Chrome), cada proyecto vive en su propia carpeta, por ejemplo <code>Documentos\Novelas\Mi novela</code>. El navegador no deja elegir carpetas del sistema ni la raíz de Documentos o del Escritorio.</p>
           <p>Adentro van <code>project.json</code> (el orden y los títulos), <code>bloques\</code> (un archivo .md por bloque), <code>.versiones\</code> y <code>.papelera\</code>. Para hacer una copia de seguridad, copiá la carpeta entera.</p>
+          <p>En Google Drive (opcional), el proyecto va a una carpeta de tu Drive, «Tesela (proyectos)», con el mismo formato. Tesela guarda primero en el equipo y sube los cambios unos segundos después, así que funciona sin conexión; desde otro equipo lo abrís entrando a Tesela con la misma cuenta. Si dos equipos guardan el mismo proyecto, Tesela avisa antes de pisar nada.</p>
           <p>En el celular (y en navegadores sin acceso a carpetas), el proyecto se guarda dentro del navegador con el mismo formato. «Exportar → Proyecto completo (.zip)» lo saca en un archivo, y «Importar un proyecto (.zip)» lo abre en otro equipo, en una carpeta o en el navegador.</p>
         </details>
         <div class="start-theme" id="startTheme" aria-label="Hoja"></div>
@@ -74,6 +78,7 @@
     <span class="spacer"></span>
     <span id="wordsTotal"></span>
     <span id="saveStatus" class="save-status" data-state="saved"></span>
+    <button id="btnDrive" class="icon-btn drive-chip" data-state="off" title="Google Drive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.34 9.1 4.5 4.5 0 0 0 7 18z"/></svg><span>Drive</span></button>
     <button id="btnSearch" class="icon-btn" title="Buscar y reemplazar en toda la obra (Ctrl+F · Ctrl+H)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span>Buscar</span></button>
     <button id="btnRead" class="icon-btn" title="Leer en voz alta (Alt+L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg><span>Leer</span></button>
     <button id="btnMore" class="icon" title="Más opciones" aria-haspopup="menu">⋯</button>

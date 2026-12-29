@@ -118,7 +118,7 @@
     if (state === 'saved') {
       const t = info instanceof Date ? info : null;
       el.textContent = t ? 'Guardado ' + t.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : 'Guardado';
-      el.title = S.browser ? 'Todo guardado en este navegador' : 'Todo guardado en la carpeta del proyecto';
+      el.title = S.drive ? 'Todo guardado en este equipo (la subida a Drive se ve en el botón «Drive»)' : S.browser ? 'Todo guardado en este navegador' : 'Todo guardado en la carpeta del proyecto';
       hideBanner('error');
       touchRecent(false);
       for (const fn of hooks.saved) { try { fn(); } catch (e) { console.warn(e); } }
@@ -129,7 +129,7 @@
       const btns = [['Reintentar ahora', () => flushAll()]];
       if (S.fsa) btns.push(['Reautorizar carpeta', async () => { try { await S.store.requestPermission(); } catch (_) {} flushAll(); }]);
       btns.push(['Descargar copia de emergencia', emergencyDownload]);
-      showBanner('error', '<b>No se pudo guardar ' + (S.browser ? 'en el navegador' : 'en el disco') + '</b> (' + escapeHTML(info && info.message ? info.message : 'error desconocido') + '). Tu texto sigue acá, en memoria, y se reintenta solo. No cierres la pestaña hasta que diga «Guardado».', btns);
+      showBanner('error', '<b>No se pudo guardar ' + (S.browser || S.drive ? 'en el navegador' : 'en el disco') + '</b> (' + escapeHTML(info && info.message ? info.message : 'error desconocido') + '). Tu texto sigue acá, en memoria, y se reintenta solo. No cierres la pestaña hasta que diga «Guardado».', btns);
     }
   }
   function emergencyDownload() {
@@ -928,7 +928,7 @@
   }
   function enterWorkspace(store, loaded, opts) {
     S.store = store; S.project = loaded.project; S.texts = loaded.texts;
-    S.memory = !!opts.memory; S.fsa = !!opts.fsa; S.browser = !!opts.browser; S.current = null; S.collapsed = new Set();
+    S.memory = !!opts.memory; S.fsa = !!opts.fsa; S.browser = !!opts.browser; S.drive = !!opts.drive; S.current = null; S.collapsed = new Set();
     S.saver = new Saver({ store, getProject: () => S.project, getText: textOf, onStatus: onSaveStatus, beforeFlush: syncEditorNow });
     recountAll();
     $('#start').hidden = true; $('#workspace').hidden = false;

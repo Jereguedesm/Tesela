@@ -686,3 +686,18 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
 @media (min-width: 761px) { #topbar { flex-wrap: nowrap; } #topbar > * { flex-shrink: 0; } #topbar #projTitle { flex-shrink: 1; } }
 @media (min-width: 761px) and (max-width: 920px) { .brand-home span { display: none; } .save-status { font-size: 0; gap: 0; } .save-status::before { width: 10px; height: 10px; } }
 #unsupported.warn { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+
+/* ---------- v8.1: Google Drive ---------- */
+.drive-chip { position: relative; }
+.drive-chip svg { fill: currentColor; stroke: none !important; }
+.drive-chip::after { content: ""; position: absolute; right: 3px; top: 3px; width: 7px; height: 7px; border-radius: 50%; background: transparent; }
+.drive-chip[data-state="saved"]::after { background: #8fd18f; }
+.drive-chip[data-state="pending"]::after, .drive-chip[data-state="syncing"]::after { background: #f0d38a; }
+.drive-chip[data-state="offline"]::after { background: var(--chrome-muted); }
+.drive-chip[data-state="auth"]::after, .drive-chip[data-state="conflict"]::after, .drive-chip[data-state="error"]::after { background: #ff6b5e; }
+.drive-chip[data-state="off"] { opacity: .8; }
+#banner.drive { background: var(--accent-soft); }
+.drive-busy { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 200; background: var(--brand, #56577E); color: #fff; padding: 9px 16px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.25); font: 14px var(--ui-font); max-width: calc(100vw - 24px); }
+.modal-actions a.btn { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); text-decoration: none; font: inherit; }
+.modal-actions a.btn.primary { background: var(--brand, #56577E); border-color: var(--brand, #56577E); color: #fff; }
+.drive-card .rc-tiles svg { color: var(--brand, #56577E); }
