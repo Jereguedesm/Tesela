@@ -233,6 +233,63 @@ async function initialFiles(title) {
   let bad = null; try { await api().readSource(png.id); } catch (e) { bad = e; }
   ok(bad && /no se puede importar/.test(bad.message), 'un tipo no soportado se rechaza con un mensaje claro');
 
+  console.log('14. Aviso de desincronización solo con cambios reales (v8.5)');
+  {
+    const C = device('C', 'Windows · Chrome');
+    const ini14 = await initialFiles('Aviso');
+    const s1 = await createProject(api(), root.id, 'Aviso', ini14.files, C.mk);
+    const pj = fd.byPath(s1.folderId, 'project.json');
+    // a) Drive sube la versión de todos los archivos por su cuenta
+    for (let i = 0; i < 3; i++) for (const f of fd.files.values()) if ((f.parents || []).includes(s1.folderId) || f.id === pj.id) fd.touch(f.id);
+    eq(await s1.checkNow(), null, 'a) Drive cambia «version» solo: sin aviso');
+    eq(s1.status, 'saved', 'a) sigue al día');
+    // b) escribir, esperar y borrar lo escrito antes de que suba
+    const calls0 = fd.state.log.length;
+    await s1.writeText(ini14.file, 'Primera línea de la novela. Algo más');
+    eq(s1.status, 'pending', 'b) el cambio queda pendiente');
+    await s1.writeText(ini14.file, 'Primera línea de la novela.');
+    eq([s1.status, s1.pendingCount()], ['saved', 0], 'b) al deshacerlo no queda nada pendiente');
+    await sleep(40);
+    eq(fd.state.log.slice(calls0).filter(l => l.method !== 'GET').length, 0, 'b) no se subió nada a Drive');
+    eq(await s1.checkNow(), null, 'b) y no hay aviso');
+    // c) escribir, subir, deshacer y volver a subir: tampoco hay aviso propio
+    await s1.writeText(ini14.file, 'Texto nuevo.'); await s1.push();
+    for (const f of fd.files.values()) if ((f.parents || []).includes(s1.folderId)) fd.touch(f.id);
+    await s1.writeText(ini14.file, 'Primera línea de la novela.'); await s1.push();
+    fd.touch(fd.byPath(s1.folderId, 'project.json').id);
+    eq(await s1.checkNow(), null, 'c) mis propias subidas nunca generan aviso');
+    // d) otra pestaña del mismo equipo sí se detecta
+    const tab2 = new DriveSync({ api: api(), folderId: s1.folderId, title: 'Aviso', local: new EN.MemoryStore('t2'), state: new EN.MemoryStore('t2s'), device: { id: 'C', name: 'Windows · Chrome' }, delay: 5, maxWait: 20 });
+    await tab2.loadState(); await tab2.pull();
+    await tab2.writeText(ini14.file, 'Desde otra pestaña.'); await tab2.push();
+    const c14 = await s1.checkNow();
+    ok(c14 && c14.mine === true, 'd) otra pestaña del mismo equipo: aviso (mine)');
+    await s1.takeRemote();
+    eq(await tab2.checkNow(), null, 'd) la pestaña que guardó no se avisa a sí misma');
+    // e) una copia vieja de Tesela (sin marca «save») que guarda igual se detecta
+    await tab2.close?.();
+    const pj2 = fd.byPath(s1.folderId, 'project.json');
+    await api().patch(pj2.id, { appProperties: { dev: 'V', devName: 'Tesela vieja', at: new Date(Date.now() + 5000).toISOString() } });
+    const c14e = await s1.checkNow();
+    ok(c14e && c14e.dev === 'V', 'e) guardado de una versión anterior (cambia «at»): aviso');
+    await s1.takeRemote();
+    // f) estado guardado por v8.4 («seen» = versión de Drive): al actualizar no hay aviso falso
+    const st = C.stores.get(s1.folderId).state;
+    const j = JSON.parse(await st.readText('files.json')); delete j.fmt; j.seen = '999'; delete j.seenAt;
+    await st.writeText('files.json', JSON.stringify(j));
+    const s1b = C.mk(s1.folderId, 'Aviso'); await s1b.loadState();
+    eq(await s1b.checkNow(), null, 'f) al pasar de v8.4 a v8.5 no salta el aviso');
+    await sb.pull?.();
+    const pj3 = fd.byPath(s1.folderId, 'project.json');
+    await api().patch(pj3.id, { appProperties: { save: 'otro', at: new Date(Date.now() + 9000).toISOString(), dev: 'B' } });
+    ok(!!(await s1b.checkNow()), 'f) y después sí detecta un cambio real');
+  }
+  {
+    // g) los tiempos por defecto: Drive espera 15 s y sube como mucho a los 60 s
+    const d = new DriveSync({ api: api(), folderId: 'x', title: 'x', local: new EN.MemoryStore('g'), state: new EN.MemoryStore('gs'), device: { id: 'G' } });
+    eq([d.delay, d.maxWait], [15000, 60000], 'g) guardado en Drive: 15 s de pausa, máximo 60 s');
+  }
+
   console.log('\n' + pass + ' pruebas OK, ' + fail + ' fallas · llamadas al Drive falso: ' + fd.state.calls);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

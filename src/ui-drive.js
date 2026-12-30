@@ -27,7 +27,7 @@
   // El número de proyecto de Google Cloud es la primera parte del ID de cliente (antes del guion).
   const appId = () => (clientId().match(/^(\d+)-/) || [])[1] || '';
   // Archivos importados: solo lectura para siempre (también entre sesiones)
-  const protectedIds = () => { try { return JSON.parse(ls.get('tesela.drive.protected') || '[]'); } catch (_) { return []; } };
+  const protectedIds = () => { try { return EN.util.safeJSON(ls.get('tesela.drive.protected') || '[]'); } catch (_) { return []; } };
   const rememberProtected = id => { const l = protectedIds(); if (!l.includes(id)) { l.push(id); ls.set('tesela.drive.protected', JSON.stringify(l.slice(-500))); } D.protect(id); };
   protectedIds().forEach(D.protect);
 
@@ -61,24 +61,40 @@
     preload() { if (clientId() || TEST) this.loadGis().catch(() => {}); },
     // Hay que llamarlo desde un clic (Google abre una ventana).
     async connect() {
-      if (TEST) { this.token = TEST.token; this.exp = Date.now() + 3600e3; ls.set('tesela.drive.used', '1'); return this.token; }
+      if (TEST && TEST.connectFail) throw new Error('Se cerró la ventana de Google sin conectar.');
+      if (TEST) { this.token = TEST.token; this.exp = Date.now() + 3600e3; ls.set('tesela.drive.used', '1'); this.remember(); return this.token; }
       if (!clientId()) throw new D.DriveError('Falta el ID de cliente de Google.', { noClient: true });
       await this.loadGis();
+      // Cuenta recordada en este equipo: Google se salta el selector de cuentas (login_hint) y,
+      // como ya diste permiso a Tesela, la ventana se abre y se cierra sola. Sin servidor no hay
+      // «refresh token»: Google exige un clic para cada token nuevo (dura alrededor de 1 h).
+      const hint = ls.get('tesela.drive.hint');
       return new Promise((resolve, reject) => {
-        const tc = google.accounts.oauth2.initTokenClient({
+        const cfg = {
           client_id: clientId(), scope: SCOPE,
           callback: r => {
             if (r && r.error) return reject(new Error(r.error === 'access_denied' ? 'No diste permiso a Tesela para usar Drive.' : 'Google respondió: ' + (r.error_description || r.error)));
             if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return reject(new Error('Falta el permiso para guardar en Drive. Volvé a conectar y tildá la casilla de Drive.'));
             this.token = r.access_token; this.exp = Date.now() + (+r.expires_in || 3600) * 1000;
             ls.set('tesela.drive.used', '1');
+            this.remember();
             resolve(this.token);
           },
           error_callback: e => reject(new Error(e && e.type === 'popup_closed' ? 'Se cerró la ventana de Google sin conectar.' : e && e.type === 'popup_failed_to_open' ? 'El navegador bloqueó la ventana de Google. Permití las ventanas emergentes para este sitio.' : 'No se pudo conectar con Google.'))
-        });
-        tc.requestAccessToken();
+        };
+        if (hint) cfg.login_hint = hint;
+        const tc = google.accounts.oauth2.initTokenClient(cfg);
+        tc.requestAccessToken(hint ? { prompt: '' } : {});
       });
     },
+    // Guarda solo el correo de la cuenta (para login_hint), nunca el token.
+    async remember() {
+      try {
+        const mail = await api().account();
+        if (mail && /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}$/.test(mail)) ls.set('tesela.drive.hint', mail);
+      } catch (_) {}
+    },
+    account() { return ls.get('tesela.drive.hint'); },
     async get(force) {
       if (TEST && TEST.tokenFn) return TEST.tokenFn(force);
       if (this.valid() && !force) return this.token;
@@ -86,7 +102,7 @@
     },
     disconnect() {
       if (this.token && !TEST && window.google && google.accounts && google.accounts.oauth2) { try { google.accounts.oauth2.revoke(this.token, () => {}); } catch (_) {} }
-      this.token = null; this.exp = 0;
+      this.token = null; this.exp = 0; ls.set('tesela.drive.hint', null);
     }
   };
   const api = () => new D.DriveApi({ getToken: f => Auth.get(f), base: TEST ? TEST.base : undefined });
@@ -94,7 +110,7 @@
 
   /* ---------- Proyectos conocidos en este equipo ---------- */
   const known = {
-    all() { try { return JSON.parse(ls.get('tesela.drive.known') || '[]'); } catch (_) { return []; } },
+    all() { try { return EN.util.safeJSON(ls.get('tesela.drive.known') || '[]'); } catch (_) { return []; } },
     put(m) { const l = this.all().filter(x => x.id !== m.id); l.unshift(Object.assign({}, this.all().find(x => x.id === m.id) || {}, m)); ls.set('tesela.drive.known', JSON.stringify(l.slice(0, 40))); },
     drop(id) { ls.set('tesela.drive.known', JSON.stringify(this.all().filter(x => x.id !== id))); }
   };
@@ -187,7 +203,18 @@
   }
   async function openDrive(meta) {
     try {
-      await ensureConnected();
+      try { await ensureConnected(); }
+      catch (e) {
+        // Sin Google (sin internet, ventana cerrada o bloqueada): se abre la copia de este equipo
+        // y lo que se escriba sube al reconectar. Nunca se pierde lo escrito.
+        if (e && e.noClient) throw e;
+        const s0 = mk(meta.id, meta.title); await s0.loadState();
+        if ((await s0.local.readText('project.json')) == null) throw e;
+        await enter(s0);
+        s0._status('auth');
+        U.showBanner('drive', '<b>Sin conexión con Google Drive.</b> Abriste la copia de este equipo; lo que escribas se guarda acá y sube cuando reconectes.', [['Conectar', reconnect]]);
+        return s0;
+      }
       busy('Abriendo «' + (meta.title || 'proyecto') + '» desde Drive…');
       const s = mk(meta.id, meta.title); await s.loadState();
       let offline = false;
@@ -241,7 +268,12 @@
   }
   function onFocus() { if (cur && !cur.conflict && Auth.valid()) cur.checkNow().catch(() => {}); }
   window.addEventListener('focus', onFocus);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') onFocus(); });
+  // Al salir de la pestaña (cambiar de app, cerrar, minimizar) se sube ya lo pendiente: el
+  // guardado en Drive espera 15 s y no conviene dejarlo solo en este equipo (v8.5).
+  const flushNow = () => { if (cur && !cur.conflict && cur.hasPending() && !cur.inFlight) cur.push().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') onFocus(); else flushNow(); });
+  window.addEventListener('pagehide', flushNow);
+  window.addEventListener('beforeunload', e => { if (cur && cur.hasPending()) { flushNow(); e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('online', () => { if (cur && (cur.status === 'offline' || cur.hasPending())) { cur.failures = 0; cur.push().catch(() => {}); } });
 
   U.hooks.open.push(() => { const el = chip(); if (el) { el.hidden = false; if (!cur || !S.drive) { el.dataset.state = 'off'; el.querySelector('span').textContent = 'Drive'; el.title = 'Guardar este proyecto en Google Drive o exportarlo a Google Docs'; } } });
@@ -474,6 +506,7 @@
     grid.innerHTML = '';
     if (note) note.textContent = Auth.valid() && remoteList
       ? 'Conectado. ' + (remoteList.length ? remoteList.length + (remoteList.length === 1 ? ' proyecto' : ' proyectos') + ' en tu Drive.' : 'Todavía no hay proyectos de Tesela en tu Drive.')
+      : Auth.account() ? 'Este equipo recuerda la cuenta ' + Auth.account() + ': al abrir un proyecto, Google te reconecta solo.'
       : 'Solo ve lo que crea Tesela. Funciona sin conexión y sube cuando vuelve.';
     list.forEach(m => {
       const card = document.createElement('div');

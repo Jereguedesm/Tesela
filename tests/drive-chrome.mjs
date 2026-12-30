@@ -33,6 +33,7 @@ const driveBase = 'http://127.0.0.1:' + drive.address().port;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0; const errors = [];
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FALLA:', m); } };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ' — esperado ' + JSON.stringify(b) + ', obtenido ' + JSON.stringify(a));
 
 const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: true });
 async function pc(name) {
@@ -208,6 +209,28 @@ try {
   ok(await p2.evaluate(id => EN.Drive.isProtected(id), origDoc.id), 'el original queda protegido en esta sesión');
   const prot = await p2.evaluate(() => JSON.parse(localStorage.getItem('tesela.drive.protected') || '[]'));
   ok(prot.includes(origDoc.id) && prot.includes(origDocx.id), 'y entre sesiones');
+
+  console.log('11. Volver a abrir Tesela: cuenta recordada y copia local sin Google (v8.5)');
+  eq(await p1.evaluate(() => localStorage.getItem('tesela.drive.hint')), 'jere@example.com', 'el equipo recuerda la cuenta (solo el correo)');
+  ok(await p1.evaluate(() => !Object.keys(localStorage).some(k => /tok/.test(localStorage.getItem(k) || '') && /token|tok$/.test(localStorage.getItem(k)))), 'el token no queda guardado en el navegador');
+  ok(await p1.evaluate(() => !Object.values(sessionStorage).some(v => v === 'tok')), 'tampoco en sessionStorage');
+  if (await p1.evaluate(() => !!EN.app.S.project)) { await pushNow(p1); await p1.evaluate(() => EN.app.closeProject()); }
+  await p1.goto(base + 'tesela.html'); await sleep(500);
+  eq(await p1.evaluate(() => EN.ui.drive.Auth.valid()), false, 'al recargar no hay sesión (el token vive en memoria)');
+  ok(await waitFor(p1, () => /recuerda la cuenta jere@example\.com/.test(document.querySelector('#driveNote').textContent)), 'el inicio dice qué cuenta recuerda');
+  ok(await p1.evaluate(() => [...document.querySelectorAll('#driveGrid .drive-card .rc-title')].some(e => e.textContent === 'Novela compartida')), 'los proyectos de Drive se listan sin conectarse');
+  await p1.evaluate(() => { window.__TESELA_DRIVE_TEST__.connectFail = true; });
+  await p1.evaluate(() => [...document.querySelectorAll('#driveGrid .drive-card')].find(c => c.querySelector('.rc-title').textContent === 'Novela compartida').click());
+  ok(await waitFor(p1, () => EN.app.S.drive && (EN.app.S.texts.get(EN.app.S.current) || '').endsWith('Sin internet.')), 'sin Google, abre la copia de este equipo');
+  ok(await p1.evaluate(() => /Sin conexión con Google Drive/.test(document.querySelector('#banner').textContent)), 'y avisa que no está conectado');
+  await type(p1, ' Escrito sin sesión.');
+  ok(await p1.$eval('#saveStatus', e => e.dataset.state === 'saved'), 'lo escrito se guarda en el equipo');
+  await p1.evaluate(() => { window.__TESELA_DRIVE_TEST__.connectFail = false; });
+  await p1.evaluate(() => [...document.querySelectorAll('#banner button')].find(b => b.textContent === 'Conectar').click());
+  ok(await waitFor(p1, () => document.querySelector('#btnDrive').dataset.state === 'saved', null, 10000), 'un clic en «Conectar» y sube lo pendiente');
+  ok((blockOnDrive() || '').endsWith('Escrito sin sesión.'), 'Drive tiene lo escrito sin sesión');
+  await p1.evaluate(() => EN.ui.drive.Auth.disconnect());
+  eq(await p1.evaluate(() => localStorage.getItem('tesela.drive.hint')), null, 'desconectar olvida la cuenta');
 
   ok(errors.length === 0, 'sin errores de página: ' + errors.join(' | '));
 } finally {

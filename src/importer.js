@@ -54,6 +54,7 @@
   function readStyles(xml) {
     const map = {};
     if (!xml) return map;
+    if (/<!(DOCTYPE|ENTITY)/i.test(xml)) return map; // un DOCX real no trae DOCTYPE: se ignora (evita bombas de entidades)
     const doc = new global.DOMParser().parseFromString(xml, 'application/xml');
     for (const s of doc.getElementsByTagNameNS(W, 'style')) {
       const id = attr(s, 'styleId'); if (!id) continue;
@@ -90,7 +91,9 @@
     const docXml = files['word/document.xml'];
     if (!docXml) throw new Error('El DOCX no tiene word/document.xml.');
     const styles = readStyles(files['word/styles.xml'] ? lib.strFromU8(files['word/styles.xml']) : '');
-    const doc = new global.DOMParser().parseFromString(lib.strFromU8(docXml), 'application/xml');
+    const docText = lib.strFromU8(docXml);
+    if (/<!(DOCTYPE|ENTITY)/i.test(docText)) throw new Error('El DOCX trae declaraciones XML que Tesela no acepta (DOCTYPE/ENTITY).');
+    const doc = new global.DOMParser().parseFromString(docText, 'application/xml');
     if (doc.getElementsByTagName('parsererror').length) throw new Error('No pude leer el contenido del DOCX.');
     const body = doc.getElementsByTagNameNS(W, 'body')[0];
     const items = [];

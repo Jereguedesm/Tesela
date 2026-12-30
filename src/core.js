@@ -11,7 +11,7 @@
   /* ---------- Utilidades ---------- */
   const WORD_RE = /[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu;
   /* Enlaces internos [[Nombre]] o [[Nombre|texto visible]] (también en su forma escapada \[\[…\]\]). */
-  const WIKI_RE = /\\?\[\\?\[((?:[^\[\]\n|\\]|\\.)+?)(?:\|((?:[^\[\]\n\\]|\\.)+?))?\\?\]\\?\]/g;
+  const WIKI_RE = /\\?\[\\?\[((?:[^\[\]\n|\\]|\\.){1,300}?)(?:\|((?:[^\[\]\n\\]|\\.){1,300}?))?\\?\]\\?\]/g; // largo acotado: sin tope, un texto hostil tardaba segundos (v8.5)
   const unesc = s => s.replace(/\\(.)/g, '$1').trim();
   function wikiLinks(text) {
     const out = []; if (!text) return out;
@@ -22,7 +22,7 @@
   // Texto como se lee en la obra: [[Ana|la tía]] -> la tía
   function wikiDisplay(text) { return text ? text.replace(WIKI_RE, (m, a, b) => (b ? unesc(b) : unesc(a)).replace(/[\\`*_~\[\]]/g, '\\$&')) : text; }
   // El editor escapa los corchetes al guardar Markdown; se devuelven a [[…]] legible.
-  function wikiUnescape(md) { return md.replace(/\\\[\\\[((?:[^\]\n]|\\\])+?)\\\]\\\]/g, (m, inner) => '[[' + inner.replace(/\\([\[\]|])/g, '$1') + ']]'); }
+  function wikiUnescape(md) { return md.replace(/\\\[\\\[((?:[^\]\n]|\\\]){1,600}?)\\\]\\\]/g, (m, inner) => '[[' + inner.replace(/\\([\[\]|])/g, '$1') + ']]'); }
   function norm(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   function countWords(text) {
     if (!text) return 0;
@@ -60,7 +60,10 @@
   }
   // Ruta interna segura (de un .zip o de Drive): sin ../, sin raíz absoluta ni barras invertidas.
   function safeRelPath(p) { p = String(p || ''); return !!p && !p.startsWith('/') && !p.includes('\\') && !p.split('/').some(seg => seg === '..' || seg === '.') && !/[\u0000-\u001f]/.test(p); }
-  EN.util = { safeUnzip, safeRelPath, UnsafeArchive, ZIP_LIMITS, countWords, uid, nowISO, escapeHTML, fmtNum, wikiLinks, wikiDisplay, wikiUnescape, norm, WIKI_RE };
+  /* JSON de afuera (proyectos, versiones, .zip, Drive, almacenamiento): se descartan las claves
+   * __proto__, constructor y prototype, que podrían contaminar los objetos de la app. */
+  function safeJSON(text) { return JSON.parse(text, (k, v) => (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v); }
+  EN.util = { safeJSON, safeUnzip, safeRelPath, UnsafeArchive, ZIP_LIMITS, countWords, uid, nowISO, escapeHTML, fmtNum, wikiLinks, wikiDisplay, wikiUnescape, norm, WIKI_RE };
 
   /* ---------- Almacenamiento ----------
    * Interfaz común (todas async):
@@ -252,7 +255,9 @@
    * Ids y rutas se usan en atributos, selectores y nombres de archivo: solo [A-Za-z0-9_-].
    * Un id raro se reemplaza (y se actualizan sus referencias); una ruta con ../ o fuera de bloques/
    * no se lee nunca. Estado, idioma y tipo de ficha solo toman valores conocidos. */
-  const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+  // «__proto__», «constructor» y «prototype» cumplen el patrón pero cambiarían el prototipo de los objetos
+  const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+  const SAFE_ID = { test: s => typeof s === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(s) && !RESERVED_KEYS.has(s) };
   const SAFE_LANG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
   const STATUS_KEYS = ['idea', 'borrador', 'revisado', 'final'];
   const ENTITY_TYPES = ['personaje', 'lugar', 'objeto', 'tema', 'perspectiva'];
@@ -467,7 +472,7 @@
       const raw = await store.readText(PATHS.project);
       if (raw == null) return null;
       let parsed;
-      try { parsed = JSON.parse(raw); }
+      try { parsed = safeJSON(raw); }
       catch (e) { throw new Error('project.json está dañado y no se puede leer (' + e.message + '). No se modificó nada. Revisá el archivo o restaurá una copia.'); }
       const project = normalizeProject(parsed);
       const texts = new Map();
@@ -602,6 +607,8 @@
       const MarkdownIt = (global.ENLib && global.ENLib.MarkdownIt);
       if (!MarkdownIt) throw new Error('Falta markdown-it');
       _md = new MarkdownIt('default', { html: false, linkify: false, typographer: false, breaks: false });
+      const defOpen = _md.renderer.rules.link_open || ((t, i, o, e, self) => self.renderToken(t, i, o));
+      _md.renderer.rules.link_open = (t, i, o, e, self) => { if (/^(https?:|mailto:)/i.test(t[i].attrGet('href') || '')) { t[i].attrSet('target', '_blank'); t[i].attrSet('rel', 'noopener noreferrer'); } return defOpen(t, i, o, e, self); };
       _md.validateLink = url => /^(https?:\/\/|mailto:|#)/i.test(String(url).trim()) || !/^[a-z][a-z0-9+.-]*:/i.test(String(url).trim());
     }
     return _md;

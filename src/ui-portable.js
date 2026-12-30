@@ -128,7 +128,7 @@
       files[k.slice(prefix.length)] = lib.strFromU8(v);
     }
     let project;
-    try { project = EN.Model.normalizeProject(JSON.parse(files['project.json'])); } catch (e) { throw new Error('project.json no se pudo leer: ' + e.message); }
+    try { project = EN.Model.normalizeProject(EN.util.safeJSON(files['project.json'])); } catch (e) { throw new Error('project.json no se pudo leer: ' + e.message); }
     return { title: project.title || prefix.replace(/\/$/, '') || 'Proyecto importado', files };
   }
   async function writeFiles(store, files) {

@@ -31,3 +31,16 @@ Registro de decisiones de diseño: fecha, qué se decidió y por qué. Las anter
 - **project.json se trata como dato hostil** (puede venir de un .zip, de Drive o de un editor de texto): se sanea al abrir y lo que se muestra se escapa.
 - **Límites a los comprimidos**: 64 MB de entrada, 128 MB descomprimido, 20.000 archivos. Motivo: una novela entera con versiones ocupa unos pocos MB; los límites dejan mucho margen y frenan los archivos «bomba».
 - **Origen compartido con otros sitios de jereguedesm.github.io: queda abierto.** Moverlo a un origen propio necesita una acción de Jere; ver SECURITY.md.
+
+## 2026-12-30 · v8.5 · Aviso de Drive, guardado más lento y sesión recordada
+
+- **Pedido de Jere:** «Cuando escribo algo, espero, y lo borro luego; sale este cartel de desincronización con Drive [...] No debería saltar una alerta de desincronización tan fácilmente. Podrías ralentizar el guardado automático».
+- **Causa:** el aviso comparaba la `version` de `project.json` en Drive. Drive la sube solo, por procesos internos, sin que nadie guarde; como la marca de equipo seguía siendo la propia, el cartel decía «otra pestaña de este equipo». Reproducido en `tests/drive.mjs` (sección 14): con el código anterior fallan 8 de las 13 pruebas nuevas.
+- **Ahora cada subida deja una marca propia** (`appProperties.save`, aleatoria, y `at`). Solo hay aviso si la marca en Drive no es la última que subió o vio este equipo. Una copia vieja de Tesela que guarde igual se detecta porque cambia `at`. El estado de v8.4 se descarta al actualizar, sin aviso falso.
+- **Drive espera 15 s desde la última tecla y sube como mucho a los 60 s** (antes 3 s y 15 s); el equipo guarda al instante como siempre. Al ocultar o cerrar la pestaña se sube lo pendiente. Si el texto vuelve a ser igual a lo que está en Drive, no se sube nada (se compara un hash).
+- **Pedido de Jere:** «¿no podemos mantener la sesión iniciada un tiempo o hacer que recuerde el equipo?».
+- **Sin servidor, Google no da «refresh token»** y pide un clic para cada token nuevo (documentación de Google Identity Services, modelo de token). No se agrega servidor: costaría mantenimiento y guardar un secreto.
+- **Se recuerda solo el correo de la cuenta** (para `login_hint`, que según Google se salta el selector de cuentas). El permiso ya dado queda registrado en Google por cuenta y aplicación, así que el clic de reconexión no vuelve a pedirlo. El correo se obtiene con `about` de Drive, sin pedir permisos nuevos.
+- **El token sigue solo en memoria**, no en localStorage ni sessionStorage. Motivo: el sitio comparte origen con Polychess y Cuerda; un fallo en cualquiera de los tres podría leer lo guardado. El ahorro (no reconectar al recargar la misma pestaña) no compensa.
+- **Sin Google, el proyecto de Drive se abre desde la copia del equipo** y lo escrito sube al reconectar.
+- **Contraste:** botón de peligro rojo con texto blanco y textos tenues oscurecidos en los temas blanco y sepia, para cumplir WCAG AA (4,5:1). `tests/contrast.mjs` lo mide en los cuatro temas.

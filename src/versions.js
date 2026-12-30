@@ -73,7 +73,7 @@
       const raw = await this.store.readText(INDEX);
       if (raw != null) {
         try {
-          const idx = JSON.parse(raw);
+          const idx = EN.util.safeJSON(raw);
           if (idx && Array.isArray(idx.entries)) { this.index = idx; return this; }
         } catch (_) { /* se reconstruye */ }
       }
@@ -84,7 +84,7 @@
       const files = (await this.store.list(DIR)).filter(f => f.endsWith('.json') && f !== 'indice.json');
       const entries = [];
       for (const f of files) {
-        try { const v = JSON.parse(await this.store.readText(DIR + '/' + f)); if (v && SCOPES.includes(v.scope)) entries.push(entryFrom(v, f)); } catch (_) {}
+        try { const v = EN.util.safeJSON(await this.store.readText(DIR + '/' + f)); if (v && SCOPES.includes(v.scope)) entries.push(entryFrom(v, f)); } catch (_) {}
       }
       this.index = { format: 'tesela-versiones', formatVersion: 1, entries };
       if (files.length) await this.save();
@@ -107,7 +107,7 @@
     async read(entry) {
       const raw = await this.store.readText(DIR + '/' + entry.file);
       if (raw == null) throw new Error('Falta el archivo de la versión (' + entry.file + ').');
-      return JSON.parse(raw);
+      return EN.util.safeJSON(raw);
     }
     async setLabel(entry, label) { entry.label = label; await this.save(); }
     // Borra las automáticas más viejas de un mismo destino, dejando «keep».

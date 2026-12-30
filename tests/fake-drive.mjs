@@ -65,6 +65,7 @@ export function createFakeDrive(opts = {}) {
     const u = new URL(url); const method = (init.method || 'GET').toUpperCase();
     const q = Object.fromEntries(u.searchParams);
     const upload = u.pathname.startsWith('/upload/');
+    if (u.pathname === '/drive/v3/about' && method === 'GET') { state.log.push({ method, id: null, upload, path: u.pathname }); return resp(200, { user: { emailAddress: state.email || 'jere@example.com', displayName: 'Jere' } }); }
     const m = u.pathname.match(/\/drive\/v3\/files(?:\/([^/]+))?(\/export)?$/);
     if (!m) return err(404, 'Not found');
     const id = m[1] ? decodeURIComponent(m[1]) : null;
@@ -120,5 +121,7 @@ export function createFakeDrive(opts = {}) {
     const f = { id: newId(), name, mimeType, parents: [parent], appProperties: {}, trashed: false, version: '1', createdTime: t, modifiedTime: t, content: Buffer.isBuffer(content) ? content : Buffer.from(content), sourceType: null };
     bump(f); files.set(f.id, f); return f;
   }
-  return { addUserFile, fetch: fetchFn, handle, files, state, byPath, text: f => f && f.content ? f.content.toString('utf8') : null };
+  // Drive sube la «version» por procesos internos (miniaturas, indexado) sin que nadie guarde
+  const touch = id => { const f = files.get(id); if (f) bump(f); return f; };
+  return { touch, addUserFile, fetch: fetchFn, handle, files, state, byPath, text: f => f && f.content ? f.content.toString('utf8') : null };
 }

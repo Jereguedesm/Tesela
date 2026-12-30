@@ -1,7 +1,7 @@
 /* Tesela — service worker: deja la app disponible sin conexión una vez instalada.
  * HTML: primero la red (para recibir versiones nuevas), si no hay, lo guardado.
  * Íconos y manifest: lo guardado. Los diccionarios no se guardan acá (quedan en IndexedDB). */
-const CACHE = 'tesela-8.4';
+const CACHE = 'tesela-8.5';
 const SHELL = ['./', './index.html', './tesela.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

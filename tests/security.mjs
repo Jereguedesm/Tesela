@@ -236,6 +236,38 @@ try {
   ok(await p.evaluate(() => EN.ui.drive.testHookAllowed()), 'en 127.0.0.1 el hook de pruebas se acepta');
   ok(await p.evaluate(() => EN.ui.drive.testHookAllowedFor('jereguedesm.github.io') === false), 'en el sitio publicado se ignora');
 
+  console.log('9. Segunda tirada: contaminación de prototipos, entidades XML y expresiones lentas');
+  const h = await p.evaluate(async () => {
+    const out = {};
+    const j = EN.util.safeJSON('{"__proto__":{"pwn1":1},"a":{"constructor":{"prototype":{"pwn2":1}}},"b":[{"__proto__":{"pwn3":1}}]}');
+    out.json = [!('pwn1' in {}), !('pwn2' in {}), !('pwn3' in {}), !Object.prototype.hasOwnProperty.call(j.a, 'constructor'), Object.keys(j).join()];
+    // proyecto con ids «__proto__» y «constructor» en capítulos, bloques y entidades
+    const m = new EN.MemoryStore('pp');
+    await m.writeText('project.json', JSON.stringify({ title: 'pp', chapters: [{ id: '__proto__', title: 'c', blocks: ['constructor', 'ok1'] }], blocks: { constructor: { file: 'bloques/constructor.md', title: 'x' }, ok1: { file: 'bloques/ok1.md', title: 'y' } }, entities: { __proto__: { name: 'e', pwn4: 1 } } }));
+    await m.writeText('bloques/constructor.md', 'texto c'); await m.writeText('bloques/ok1.md', 'texto ok');
+    await EN.app.openStore(m, {});
+    const S = EN.app.S;
+    out.proj = { proto: [!('pwn4' in {}), Object.getPrototypeOf(S.project.blocks) === Object.prototype || Object.getPrototypeOf(S.project.blocks) === null], chap: S.project.chapters.map(c => c.id), blocks: Object.keys(S.project.blocks), texts: [...S.texts.values()].sort() };
+    await EN.app.closeProject();
+    // DOCX con DOCTYPE y entidades en cadena («mil millones de risas»)
+    const u = ENLib.strToU8;
+    let ents = '<!DOCTYPE w [<!ENTITY a "aaaaaaaaaa">'; for (let i = 1; i < 10; i++) ents += '<!ENTITY a' + i + ' "' + ('&a' + (i > 1 ? i - 1 : '') + ';').repeat(10) + '">'; ents += ']>';
+    const bomb = ENLib.zipSync({ '[Content_Types].xml': u('<Types/>'), 'word/document.xml': u('<?xml version="1.0"?>' + ents + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>&a9;</w:t></w:r></w:p></w:body></w:document>') });
+    const t0 = performance.now(); let err = null; try { EN.Importer.parseDocx(bomb); } catch (e) { err = e.message; }
+    out.docx = { err, ms: performance.now() - t0 };
+    // expresiones regulares con textos hostiles largos (ReDoS)
+    const time = f => { const t = performance.now(); f(); return performance.now() - t; };
+    const evil = ['[[' + 'a\\'.repeat(60000), '[['.repeat(60000), '[[' + 'a|'.repeat(60000), ('\\[\\[' + 'x'.repeat(30) + '|').repeat(8000), '\\[\\['.repeat(80000) + 'a', ' '.repeat(200000) + 'x', ('a ' + '—'.repeat(3)).repeat(80000)];
+    out.redos = evil.map(e => Math.round(Math.max(time(() => EN.util.wikiLinks(e)), time(() => EN.util.countWords(e)), time(() => e.replace(EN.util.WIKI_RE, '')))));
+    return out;
+  });
+  ok(h.json.slice(0, 4).every(x => x === true) && h.json[4] === 'a,b', 'JSON hostil no contamina Object.prototype (' + JSON.stringify(h.json) + ')');
+  ok(h.proj.proto[0] === true && h.proj.proto[1], 'proyecto con ids «__proto__»/«constructor»: sin contaminación');
+  ok(!h.proj.chap.includes('__proto__') && !h.proj.blocks.includes('constructor'), 'ids reservados se renombran (' + h.proj.chap + ' / ' + h.proj.blocks + ')');
+  ok(h.proj.texts.includes('texto c') && h.proj.texts.includes('texto ok'), 'sin perder texto');
+  ok(h.docx.err && /DOCTYPE/.test(h.docx.err) && h.docx.ms < 500, 'DOCX con bomba de entidades: rechazado en ' + Math.round(h.docx.ms) + ' ms');
+  ok(h.redos.every(ms => ms < 1500), 'enlaces [[ ]] y conteo de palabras con textos hostiles: ' + h.redos.join(', ') + ' ms');
+
   ok(!errors.length, 'sin errores de página: ' + errors.join(' | ').slice(0, 300));
   ok(!csp.length, 'sin violaciones de CSP en el uso normal: ' + csp.join(' | ').slice(0, 300));
 } finally { await browser.close(); app.close(); drive.close(); }

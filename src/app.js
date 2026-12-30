@@ -30,7 +30,7 @@
   const DEFAULT_PREFS = { theme: 'blanco', font: FONTS[0][1], fontCustom: '', size: 19, lh: 1.65, col: 68, para: 'indent', spellcheck: true, dash: 'em', view: 'editor', sidebar: true, sideW: 290 };
   const COL_MIN = 30, COL_MAX = 140, SIDE_MIN = 180, SIDE_MAX = 560;
   function loadPrefs() {
-    try { return Object.assign({}, DEFAULT_PREFS, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); }
+    try { return Object.assign({}, DEFAULT_PREFS, EN.util.safeJSON(localStorage.getItem(PREF_KEY) || '{}')); }
     catch (_) { return Object.assign({}, DEFAULT_PREFS); }
   }
   function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(S.prefs)); } catch (_) {} }

@@ -36,6 +36,15 @@ Abrí un *issue* en el repositorio sin incluir datos personales ni claves. Si el
 | Info | Dependencias embebidas (TipTap 3.35, tiptap-markdown 0.9, markdown-it 14, fflate 0.8, d3-force 3, SortableJS 1.15.7): `npm audit` sin vulnerabilidades conocidas. | Sin hallazgos. |
 | Info | Service worker: solo cachea pedidos GET del mismo sitio; el HTML va primero a la red. | Sin hallazgos. |
 
+## Segunda tirada (30/12/2026, v8.5)
+
+| Gravedad | Hallazgo | Estado |
+|---|---|---|
+| Media | Expresión de enlaces `[[ ]]` cuadrática: un texto armado de 280.000 caracteres (corchetes escapados) trababa la app 5 s, y crecía al cuadrado. | Corregido: largo de nombre acotado (300). Ahora 0,4 s en 320.000 caracteres hostiles, lineal. |
+| Baja | JSON de proyectos, versiones y preferencias sin filtro de `__proto__`/`constructor`. No se encontró contaminación explotable, pero dependía de cómo se usara cada objeto. | Corregido: `safeJSON` en todos los puntos de lectura; ids reservados se renombran. |
+| Baja | DOCX con `DOCTYPE`/`ENTITY` (bomba de entidades). El navegador ya limita la expansión, pero no hay motivo para aceptarlo. | Corregido: se rechaza en 0 ms. |
+| Info | Token de Google: sigue solo en memoria; el equipo recuerda únicamente el correo de la cuenta, que se borra al desconectar. | Probado en `tests/drive-chrome.mjs`. |
+
 ## Abierto y recomendaciones
 
 - **Origen propio para Tesela** (recomendado): publicarla en un dominio aparte (por ejemplo, un proyecto gratuito de Cloudflare Pages `*.pages.dev`, o un dominio propio) y autorizar en Google solo ese origen. Así ningún otro sitio de la cuenta comparte su almacenamiento ni su ID de cliente.

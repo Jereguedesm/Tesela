@@ -86,6 +86,8 @@
     }
     children(folderId) { return this.list(qstr(folderId) + ' in parents and trashed=false'); }
     get(id, fields) { return this.req('GET', '/files/' + encodeURIComponent(id), { query: { fields: fields || FIELDS } }); }
+    // Correo de la cuenta conectada (para que Google se salte el selector de cuentas). Funciona con drive.file.
+    async account() { const r = await this.req('GET', '/about', { query: { fields: 'user(emailAddress)' } }); return r && r.user && r.user.emailAddress ? String(r.user.emailAddress) : null; }
     patch(id, meta) { return this.req('PATCH', '/files/' + encodeURIComponent(id), { query: { fields: FIELDS }, headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(meta) }); }
     trash(id) { return this.patch(id, { trashed: true }); }
     download(id) { return this.req('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' }, raw: true }); }
@@ -168,6 +170,15 @@
     updateDoc(id, bytes) { return this.updateFile(id, bytes, DOCX); }
   }
 
+  // Huella rápida de un texto (cyrb53): para saber si un cambio volvió a quedar igual a lo que ya está en Drive.
+  function hashText(str) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + ':' + str.length;
+  }
+  const newSaveId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   async function pool(items, n, fn) {
     const q = items.slice(); const run = async () => { while (q.length) await fn(q.shift()); };
     await Promise.all(Array.from({ length: Math.min(n, q.length) }, run));
@@ -182,10 +193,11 @@
     constructor(opts) {
       this.api = opts.api; this.folderId = opts.folderId; this.name = opts.title || 'Proyecto en Drive';
       this.local = opts.local; this.stateStore = opts.state; this.device = opts.device || { id: 'equipo', name: 'este equipo' };
-      this.delay = opts.delay != null ? opts.delay : 3000; this.maxWait = opts.maxWait != null ? opts.maxWait : 15000;
+      // Local se guarda al instante; a Drive se sube recién cuando se deja de escribir un rato.
+      this.delay = opts.delay != null ? opts.delay : 15000; this.maxWait = opts.maxWait != null ? opts.maxWait : 60000;
       this.onStatus = opts.onStatus || (() => {}); this.onRemoteChange = opts.onRemoteChange || (() => {});
       this.drive = true;
-      this.files = {}; this.dirs = { '': this.folderId }; this.dirty = {}; this.seen = null; this.rev = 0;
+      this.files = {}; this.dirs = { '': this.folderId }; this.dirty = {}; this.seen = null; this.seenAt = null; this.rev = 0;
       this.info = null; this.sentInfo = null;
       this.timer = null; this.firstDirty = 0; this.inFlight = null; this.failures = 0;
       this.conflict = null; this.status = 'saved'; this.lastError = null; this.lastSync = null; this.closed = false;
@@ -193,13 +205,13 @@
     _status(s, info) { this.status = s; try { this.onStatus(s, info); } catch (_) {} }
     async loadState() {
       const f = await this.stateStore.readText('files.json');
-      if (f) { try { const j = JSON.parse(f); this.files = j.files || {}; this.dirs = Object.assign({ '': this.folderId }, j.dirs || {}); this.seen = j.seen || null; this.sentInfo = j.sentInfo || null; if (j.title) this.name = j.title; } catch (_) {} }
+      if (f) { try { const j = EN.util.safeJSON(f); this.files = j.files || {}; this.dirs = Object.assign({ '': this.folderId }, j.dirs || {}); if (j.fmt === 2) { this.seen = j.seen || null; this.seenAt = j.seenAt || null; } /* antes de v8.5 «seen» era una versión de Drive: se descarta */ this.sentInfo = j.sentInfo || null; if (j.title) this.name = j.title; } catch (_) {} }
       const d = await this.stateStore.readText('dirty.json');
-      if (d) { try { this.dirty = JSON.parse(d) || {}; } catch (_) { this.dirty = {}; } }
+      if (d) { try { this.dirty = EN.util.safeJSON(d) || {}; } catch (_) { this.dirty = {}; } }
       for (const v of Object.values(this.dirty)) this.rev = Math.max(this.rev, v.rev || 0);
       return this;
     }
-    async saveFiles() { await this.stateStore.writeText('files.json', JSON.stringify({ files: this.files, dirs: this.dirs, seen: this.seen, sentInfo: this.sentInfo, title: this.name })); }
+    async saveFiles() { await this.stateStore.writeText('files.json', JSON.stringify({ fmt: 2, files: this.files, dirs: this.dirs, seen: this.seen, seenAt: this.seenAt, sentInfo: this.sentInfo, title: this.name })); }
     async saveDirty() { await this.stateStore.writeText('dirty.json', JSON.stringify(this.dirty)); }
     pendingCount() { return Object.keys(this.dirty).length; }
     hasPending() { return this.pendingCount() > 0 || this._infoChanged(); }
@@ -214,10 +226,22 @@
       try { txt = await this.api.download(e.id); }
       catch (err) { if (err && err.status === 404) return null; throw new DriveError('No se pudo bajar ' + path + ' de Drive (' + err.message + ').', { offline: err.offline }); }
       await this.local.writeText(path, txt);
-      e.local = e.version; this.saveFiles().catch(() => {});
+      e.local = e.version; e.hash = hashText(txt); this.saveFiles().catch(() => {});
       return txt;
     }
-    async writeText(path, text) { await this.local.writeText(path, text); await this._mark(path, 'w'); }
+    async writeText(path, text) {
+      await this.local.writeText(path, text);
+      const e = this.files[path];
+      // un cambio que se deshizo antes de subir (el texto volvió a ser el de Drive) no cuenta
+      if (e && e.hash && e.hash === hashText(String(text))) {
+        if (this.dirty[path] && this.dirty[path].op === 'w') {
+          delete this.dirty[path]; await this.saveDirty();
+          if (!this.hasPending() && !this.inFlight) { clearTimeout(this.timer); this.timer = null; this.firstDirty = 0; if (!this.conflict) this._status('saved', this.lastSync); }
+        }
+        return;
+      }
+      await this._mark(path, 'w');
+    }
     async remove(path) {
       await this.local.remove(path);
       if (this.files[path]) await this._mark(path, 'd');
@@ -253,7 +277,10 @@
       const wait = now ? 0 : Math.max(0, Math.min(this.delay, this.firstDirty + this.maxWait - Date.now()));
       this.timer = setTimeout(() => { this.push().catch(() => {}); }, wait);
     }
-    marker() { return { appProperties: { tesela: 'project-json', dev: this.device.id, devName: String(this.device.name || '').slice(0, 60), at: new Date().toISOString() } }; }
+    /* Marca de guardado: un id nuevo en cada subida. Drive cambia la «version» de un archivo también por
+     * procesos internos, así que el aviso de cambios compara este id y no la versión. */
+    marker() { this._nextSave = newSaveId(); this._nextAt = new Date().toISOString(); return { appProperties: { tesela: 'project-json', dev: this.device.id, devName: String(this.device.name || '').slice(0, 60), at: this._nextAt, save: this._nextSave } }; }
+    _sawOwn() { this.seen = this._nextSave; this.seenAt = this._nextAt; }
 
     // Crea (una sola vez, aunque se pida en paralelo) la carpeta de Drive para una ruta.
     _folder(dir) {
@@ -282,21 +309,28 @@
         const parent = await this._folder(dirOf(path));
         r = await this.api.createFile(baseOf(path), parent, text, mimeOf(path), meta || undefined);
       }
-      this.files[path] = { id: r.id, version: String(r.version), local: String(r.version) };
+      this.files[path] = { id: r.id, version: String(r.version), local: String(r.version), hash: hashText(String(text)) };
+      if (meta) this._sawOwn();
       return r;
     }
     // ¿Alguien guardó en Drive después de lo último que vio este equipo?
     async check() {
       const pj = this.files['project.json'];
-      if (!pj || !this.seen) return null;
+      if (!pj) return null;
       const m = await this.api.get(pj.id, 'id,version,modifiedTime,appProperties,trashed');
       if (m.trashed) return { trashed: true };
-      if (String(m.version) === String(this.seen)) return null;
       const ap = m.appProperties || {};
+      // Se compara la marca propia de cada guardado (save + at), nunca la «version» de Drive:
+      // Drive la sube solo por procesos internos, y eso disparaba avisos falsos (v8.5).
+      // Una copia vieja de Tesela que guarda sin «save» igual cambia «at», y se detecta.
+      if (!ap.save && !ap.at) return null; // proyecto sin marca: no se puede saber, no se avisa
+      if (!this.seen && !this.seenAt) { this.seen = ap.save || null; this.seenAt = ap.at || null; this.saveFiles().catch(() => {}); return null; } // recién actualizado desde v8.4: se adopta la marca actual
+      if (ap.save === this.seen && (!ap.at || !this.seenAt || ap.at === this.seenAt)) return null;
       return { version: String(m.version), dev: ap.dev || null, devName: ap.devName || '', at: ap.at || m.modifiedTime, mine: ap.dev === this.device.id };
     }
     async checkNow() {
       if (this.conflict || this.closed) return this.conflict;
+      if (this.inFlight) return null; // la subida en curso hace su propia comprobación
       const c = await this.check();
       if (c) { this.conflict = c; this._status('conflict', c); try { this.onRemoteChange(c); } catch (_) {} }
       return c;
@@ -320,8 +354,7 @@
         const pjEntry = entries.find(([p]) => p === 'project.json');
         if (pjEntry) { await this._pushOne(pjEntry[0], pjEntry[1], true); markedProject = !!this.files['project.json']; }
         const pj = this.files['project.json'];
-        if (pj && !markedProject && entries.length) { const r = await this.api.patch(pj.id, this.marker()); pj.version = String(r.version); pj.local = pj.version; }
-        if (pj) this.seen = pj.version;
+        if (pj && !markedProject && entries.length) { const r = await this.api.patch(pj.id, this.marker()); pj.version = String(r.version); pj.local = pj.version; this._sawOwn(); }
         if (this._infoChanged()) {
           const inf = Object.assign({}, this.info);
           await this.api.patch(this.folderId, { name: inf.title || this.name, appProperties: { tesela: 'project', title: inf.title, words: inf.words, at: new Date().toISOString() } });
@@ -369,11 +402,12 @@
       await pool(downloads, 6, async ([path, m]) => {
         const txt = await this.api.download(m.id);
         await this.local.writeText(path, txt);
-        this.files[path] = { id: m.id, version: String(m.version), local: String(m.version) };
+        this.files[path] = { id: m.id, version: String(m.version), local: String(m.version), hash: hashText(txt) };
       });
       for (const path of Object.keys(this.files)) if (!remote[path] && !this.dirty[path]) { delete this.files[path]; await this.local.remove(path); }
       for (const path of await this.local.listAll()) if (!this.files[path] && !this.dirty[path]) await this.local.remove(path);
-      this.seen = remote['project.json'] ? String(remote['project.json'].version) : null;
+      const rp = remote['project.json'];
+      const rap = (rp && rp.appProperties) || {}; this.seen = rap.save || null; this.seenAt = rap.at || null;
       this.conflict = null;
       await this.saveFiles();
       this.lastSync = new Date();
@@ -407,7 +441,7 @@
       await pool(ups, 4, async p => { const txt = await this.local.readText(p); if (txt != null) await this._upload(p, txt, false); });
       if (localPaths.has('project.json')) await this._upload('project.json', await this.local.readText('project.json'), true);
       this.dirty = {}; this.conflict = null;
-      this.seen = this.files['project.json'] ? this.files['project.json'].version : null;
+      // seen ya quedó con la marca de la última subida de project.json
       await this.saveFiles(); await this.saveDirty();
       this.lastSync = new Date(); this._status('saved', this.lastSync);
     }
@@ -435,5 +469,5 @@
     return sync;
   }
 
-  EN.Drive = { DriveApi, DriveSync, DriveError, createProject, protect, isProtected: id => PROTECTED.has(String(id)), FOLDER, GDOC, DOCX, ROOT_NAME, eager };
+  EN.Drive = { hashText, DriveApi, DriveSync, DriveError, createProject, protect, isProtected: id => PROTECTED.has(String(id)), FOLDER, GDOC, DOCX, ROOT_NAME, eager };
 })(typeof window !== 'undefined' ? window : globalThis);
