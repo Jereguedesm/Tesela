@@ -14,7 +14,7 @@
   const S = U.S, $ = U.$, $$ = U.$$;
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   // ID de cliente OAuth del proyecto de Google Cloud de Tesela (no es secreto).
-  const BUILT_IN_CLIENT_ID = '';
+  const BUILT_IN_CLIENT_ID = '831540298745-gk69bj0vipk7t3m89rlfcg7cjslpo8q0.apps.googleusercontent.com';
   // Clave de API para el selector de archivos de Google (Picker), restringida al sitio. Tampoco es secreta.
   const BUILT_IN_API_KEY = '';
   const TEST = window.__TESELA_DRIVE_TEST__ || null; // solo lo definen las pruebas automáticas
