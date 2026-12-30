@@ -86,7 +86,7 @@
   function parseDocx(bytes) {
     const lib = global.ENLib;
     let files;
-    try { files = lib.unzipSync(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)); } catch (_) { throw new Error('El archivo no es un DOCX válido.'); }
+    try { files = EN.util.safeUnzip(bytes); } catch (e) { if (e && e.name === 'UnsafeArchive') throw e; throw new Error('El archivo no es un DOCX válido.'); }
     const docXml = files['word/document.xml'];
     if (!docXml) throw new Error('El DOCX no tiene word/document.xml.');
     const styles = readStyles(files['word/styles.xml'] ? lib.strFromU8(files['word/styles.xml']) : '');

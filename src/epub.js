@@ -106,6 +106,7 @@
     const o = Object.assign({}, EN.Export.DEFAULTS, options || {});
     const lib = global.ENLib;
     const md = new lib.MarkdownIt('default', { html: false, linkify: false, typographer: false, xhtmlOut: true });
+    md.validateLink = url => /^(https?:\/\/|mailto:)/i.test(String(url).trim());
     md.disable('image'); // las imágenes remotas no son válidas en un EPUB
     const lang = (o.lang || mainLang(project));
     const title = project.title || 'Sin título';

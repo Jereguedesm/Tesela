@@ -57,7 +57,7 @@ Google pide que cada app tenga su propio ID de cliente. Se crea en un proyecto d
 
 7. Para importar archivos de tu Drive (selector de Google): **APIs y servicios → Biblioteca →** «Google Picker API» → **Habilitar**; después **APIs y servicios → Credenciales → Crear credenciales → Clave de API**, restringida a sitios web `https://jereguedesm.github.io/*` y a la API «Google Picker API».
 
-El ID de cliente y la clave no son secretos (quedan visibles en cualquier app web): van en `BUILT_IN_CLIENT_ID` y `BUILT_IN_API_KEY` de `src/ui-drive.js`, o se pegan en la app (quedan en ese navegador). El número de proyecto que pide el selector se toma del ID de cliente (es su primera parte, antes del guion).
+El ID de cliente es público por diseño y va en `BUILT_IN_CLIENT_ID` de `src/ui-drive.js`. La clave de API no se publica en el repositorio (Google recomienda no subir claves): se pega en la app la primera vez que se importa, queda solo en ese navegador y se borra desde el panel de Drive. El número de proyecto que pide el selector se toma del ID de cliente (es su primera parte, antes del guion).
 
 ## La carpeta del proyecto
 
@@ -158,6 +158,7 @@ Cada versión tiene su commit y su tag; `tesela.html` es siempre el de ese commi
 - **v4.0:** Vista Tiempo (Alt+5) con tres modos: Arcos (saltos temporales y menciones dibujados como arcos), Dos ejes (orden de lectura frente a orden de la historia) y Orden de la historia. Momentos por escena, con fechas o expresiones relativas («tres años antes», «al día siguiente»).
 - **v5.0:** Lector en voz alta (Alt+L) por bloque, capítulo u obra, con resaltado de la frase que se lee. Voz por idioma (prefiere voces locales), velocidad y tono ajustables.
 - **v6.0:** «--» se convierte en raya mientras se escribe. Diccionario y sinónimos sin conexión, en español e inglés (archivos aparte en dic/); panel con Shift+F7 o Alt+S. Exportar a EPUB 3.
+- **v8.3:** Auditoría de seguridad: CSP estricta, saneado de project.json, escape del estado del bloque (XSS), límites para .zip/.docx, enlaces solo web y correo, bloqueo dentro de iframes, nombres de Drive y rutas de .zip seguros, borrar la clave de API desde la app. Ver SECURITY.md.
 - **v8.2.1:** ID de cliente de Google integrado: Drive funciona sin configurar nada.
 - **v8.2:** Importar un archivo de Drive (Doc, DOCX, MD, TXT) siempre como copia, con el original protegido contra escrituras; exportar a Google Docs solo actualiza Docs creados por Tesela. Arreglo: al subir un proyecto con varios bloques a la vez podía crear carpetas `bloques` duplicadas.
 - **v8.1:** Proyectos en Google Drive (abrir, crear, copiar el abierto), trabajo sin conexión con subida en segundo plano, aviso de cambios desde otro equipo con opciones para traer o subir, exportación a Google Docs.
@@ -199,6 +200,7 @@ tests/mobile.mjs          pruebas en Chrome real con pantalla de teléfono (tác
 tests/drive.mjs           sincronización con Drive contra un Drive falso (dos equipos)
 tests/drive-chrome.mjs    carpeta (OPFS) y Drive en Chrome real con dos «PC» y un Drive falso
 tests/fake-drive.mjs      Drive v3 falso en memoria
+tests/security.mjs        seguridad en Chrome real: XSS, CSP, zip bomba, rutas, exportaciones, token y clave
 ```
 
 Los módulos de `src/` sin DOM (núcleo) se separan de la interfaz, y todos cuelgan del objeto global `EN`.
@@ -213,13 +215,14 @@ npm install --prefix /tmp/deps2 puppeteer-core @sparticuz/chromium   # una vez
 node tests/mobile.mjs /tmp/deps2/node_modules  # pruebas de celular en Chrome real
 node tests/drive.mjs                           # sincronización con Drive (sin dependencias)
 node tests/drive-chrome.mjs /tmp/deps2/node_modules  # Drive y carpetas en Chrome real
+node tests/security.mjs /tmp/deps2/node_modules      # pruebas de seguridad
 ```
 
 Requiere Node 18 o superior. Las fuentes corresponden a la última versión; las versiones anteriores se conservan solo como HTML armado.
 
 ## Decisiones
 
-Las decisiones de diseño, con fecha y motivo, están en [DECISIONES.md](DECISIONES.md).
+Las decisiones de diseño, con fecha y motivo, están en [DECISIONES.md](DECISIONES.md). La seguridad, en [SECURITY.md](SECURITY.md).
 
 ## Licencia
 

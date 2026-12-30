@@ -15,7 +15,9 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const app = createServer(async (req, res) => {
   try {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-    const body = await readFile(join(root, path.endsWith('/') ? path + 'index.html' : path));
+    let body = await readFile(join(root, path.endsWith('/') ? path + 'index.html' : path));
+    // el Drive falso vive en otro puerto local: se lo agrega a la CSP solo en esta prueba
+    if (path.endsWith('tesela.html')) body = Buffer.from(body.toString('utf8').replace('connect-src ', 'connect-src ' + driveBase + ' '));
     res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream' }); res.end(body);
   } catch (_) { res.writeHead(404); res.end('no'); }
 });

@@ -19,3 +19,15 @@ Registro de decisiones de diseño: fecha, qué se decidió y por qué. Las anter
 - **Exportar a Docs solo actualiza Docs marcados por Tesela** (`appProperties.tesela = export`). Un Doc importado o ajeno nunca se actualiza: se crea uno nuevo.
 - **Selector de Google (Picker) para elegir el archivo.** Motivo: con `drive.file` es la única forma de que el usuario le dé acceso a un archivo puntual sin abrir todo el Drive. Requiere una clave de API restringida al sitio; el número de proyecto sale del ID de cliente.
 - **El corte en capítulos y bloques usa las opciones por defecto del importador** (capítulos por el nivel de título más alto). Motivo: crear la copia sin pasos extra. Se puede reorganizar después arrastrando, o importar de nuevo.
+
+## 2026-12-30 · v8.2.2 (no publicada) · Clave de API
+
+- **La clave de API del selector de Google no se sube al repositorio.** Decisión de Jere: «Si Google no recomienda publicar la clave, prefiero no hacerlo». Se pega en la app, queda en ese navegador y se puede borrar desde el panel de Drive.
+
+## 2026-12-30 · v8.3 · Auditoría de seguridad
+
+- **Pedido de Jere:** «Hacé una run de tests de seguridad intensos, buscá amenazas/debilidades/puntos de fallo y corregilos».
+- **CSP en el HTML con hashes de los scripts** en lugar de `'unsafe-inline'`. Motivo: es la defensa que más reduce el daño de cualquier inyección futura, y GitHub Pages no deja poner cabeceras.
+- **project.json se trata como dato hostil** (puede venir de un .zip, de Drive o de un editor de texto): se sanea al abrir y lo que se muestra se escapa.
+- **Límites a los comprimidos**: 64 MB de entrada, 128 MB descomprimido, 20.000 archivos. Motivo: una novela entera con versiones ocupa unos pocos MB; los límites dejan mucho margen y frenan los archivos «bomba».
+- **Origen compartido con otros sitios de jereguedesm.github.io: queda abierto.** Moverlo a un origen propio necesita una acción de Jere; ver SECURITY.md.

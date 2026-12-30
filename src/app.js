@@ -102,6 +102,9 @@
     clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('on'), 2600);
   }
 
+  // Enlaces permitidos en el texto: web, correo o ancla interna. Nada de javascript:, data:, vbscript:, file:.
+  const SAFE_URL = /^(https?:\/\/|mailto:|#)/i;
+
   /* ---------- Banner y estado de guardado ---------- */
   function showBanner(kind, html, buttons) {
     const b = $('#banner');
@@ -182,7 +185,7 @@
     S.editor = new Editor({
       element: $('#editorMount'),
       extensions: [
-        StarterKit.configure({ heading: false, code: false, codeBlock: false, underline: false, link: { openOnClick: false, autolink: false, linkOnPaste: true } }),
+        StarterKit.configure({ heading: false, code: false, codeBlock: false, underline: false, link: { openOnClick: false, autolink: false, linkOnPaste: true, protocols: [], isAllowedUri: url => SAFE_URL.test(String(url || '').trim()) } }),
         // Títulos sin atajos Ctrl+Alt+número: en Windows AltGr = Ctrl+Alt y escribir | @ # los dispararía.
         Heading.extend({ addKeyboardShortcuts() { return {}; } }).configure({ levels: [1, 2, 3] }),
         Placeholder.configure({ placeholder: 'Escribí acá. Probá **negrita**, _cursiva_, > cita, # título, --- separador.' }),
@@ -272,6 +275,7 @@
         const ch = e.chain().focus().setTextSelection({ from: sel.from, to: sel.to });
         if (!url) return;
         if (!/^[a-z][a-z0-9+.-]*:/i.test(url) && !url.startsWith('#')) url = 'https://' + url;
+        if (!SAFE_URL.test(url)) { toast('Solo se aceptan enlaces http, https o mailto.'); return; }
         if (sel.empty && !current) ch.insertContent({ type: 'text', text: url, marks: [{ type: 'link', attrs: { href: url } }] }).run();
         else ch.extendMarkRange('link').setLink({ href: url }).run();
       };
@@ -473,7 +477,7 @@
     const b = P().blocks[id];
     const lab = Model.blockLabel(b, textOf(id));
     return '<li class="block' + (id === S.current ? ' active' : '') + '" data-id="' + id + '"' + (statusMatches(b) ? '' : ' hidden') + '>' +
-      '<span class="st-dot st-' + (b.status || 'none') + '" data-act="status" title="Estado: ' + statusName(b.status) + ' (clic para cambiar)"></span>' +
+      '<span class="st-dot st-' + escapeHTML(b.status || 'none') + '" data-act="status" title="Estado: ' + escapeHTML(statusName(b.status)) + ' (clic para cambiar)"></span>' +
       '<span class="b-title' + (lab.auto ? ' auto' : '') + '" data-label="' + id + '">' + escapeHTML(lab.text) + '</span>' +
       (b.lang && b.lang !== 'es' ? '<span class="lang-tag">' + escapeHTML(b.lang.toUpperCase()) + '</span>' : '') +
       '<span class="wc" data-wc-b="' + id + '">' + fmtNum(S.counts.get(id) || 0) + '</span>' +
@@ -938,6 +942,8 @@
     if (S.memory) showBanner('info', 'Modo prueba: los cambios viven solo en esta pestaña y se pierden al cerrarla.');
     if (loaded.warnings && loaded.warnings.length) showBanner('info', loaded.warnings.map(escapeHTML).join('<br>'));
     if (loaded.changed) S.saver.markProject();
+    for (const id of loaded.dirtyBlocks || []) S.saver.markBlock(id); // el texto pasa a la ruta segura antes de borrar la vieja
+    for (const f of loaded.removals || []) S.saver.removeAfterSave(f);
     onSaveStatus('saved', null);
     applyPrefs();
     setView(S.prefs.view);
@@ -1204,6 +1210,11 @@
   };
   EN.app = { supportsFSA, enterWorkspace, initStart, S, actions, chPx, touchRecent, renderStart, openStore, openDemo, selectBlock, setView, renderCompiled, syncEditorNow, flushAll, onCompiledDblClick, closeProject, applyPrefs, settingsPanel, helpPanel, trashPanel, runCmd };
 
+  // Tesela no se deja usar dentro de otra página (evita que un sitio la incruste y engañe clics).
+  if (window.top !== window.self) {
+    document.body.innerHTML = '<p style="font:16px system-ui;padding:24px">Por seguridad, Tesela solo funciona en su propia pestaña. <a href="' + location.href.replace(/"/g, '%22') + '" target="_blank" rel="noopener">Abrir Tesela</a></p>';
+    throw new Error('Tesela incrustada en otra página: detenida.');
+  }
   bind();
   initStart();
 })();

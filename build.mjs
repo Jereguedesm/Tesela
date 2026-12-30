@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const dir = new URL('.', import.meta.url).pathname;
 const r = p => readFileSync(dir + p, 'utf8');
-const VERSION = '8.2.1';
+const VERSION = '8.3';
 const js = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 let html = r('src/app.html');
 const parts = {
@@ -16,6 +16,27 @@ const parts = {
 };
 for (const [k, v] of Object.entries(parts)) { const i = html.indexOf(k); if (i < 0) throw new Error('falta ' + k); html = html.slice(0, i) + v + html.slice(i + k.length); }
 html = html.split('__VERSION__').join(VERSION);
+// Política de seguridad del contenido: solo corren los scripts de este archivo (por hash) y los de Google
+// que hacen falta para Drive. Sin eval, sin objetos, sin formularios hacia afuera, sin <base>.
+const { createHash } = await import('node:crypto');
+const hashes = [];
+html = html.replace(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g, (m, attrs, body) => {
+  if (/type="text\/plain"/.test(attrs)) return m; // datos, no código
+  hashes.push("'sha256-" + createHash('sha256').update(body, 'utf8').digest('base64') + "'");
+  return '<script data-tesela' + attrs + '>' + body + '</script>';
+});
+const CSP = [
+  "default-src 'none'",
+  "script-src " + hashes.join(' ') + " https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com https://ssl.gstatic.com",
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+  "img-src 'self' data: blob: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com",
+  "font-src 'self' data:",
+  "connect-src 'self' https://www.googleapis.com https://content.googleapis.com https://accounts.google.com/gsi/",
+  "frame-src https://accounts.google.com https://docs.google.com https://drive.google.com https://content.googleapis.com",
+  "manifest-src 'self'", "worker-src 'self'", "media-src 'none'",
+  "object-src 'none'", "base-uri 'none'", "form-action 'none'"
+].join('; ');
+html = html.replace('__CSP__', CSP);
 writeFileSync(dir + 'tesela.html', html);
 writeFileSync(dir + 'sw.js', r('src/sw.js').split('__VERSION__').join(VERSION)); // service worker (solo se usa servido por https)
 console.log('ok', html.length, 'bytes');

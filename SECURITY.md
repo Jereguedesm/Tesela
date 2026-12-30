@@ -1,0 +1,44 @@
+# Seguridad de Tesela
+
+Tesela es un único archivo HTML sin servidor. Los textos viven en el equipo (carpeta o navegador) y, si se conecta, en el Google Drive del usuario. Este documento resume cómo está protegido, qué se revisó y qué queda abierto. Las pruebas automáticas están en `tests/security.mjs` (Chrome real).
+
+## Cómo reportar un problema
+
+Abrí un *issue* en el repositorio sin incluir datos personales ni claves. Si el problema permite leer o modificar textos ajenos, describilo sin publicar un ejemplo listo para usar.
+
+## Protecciones
+
+- **Política de seguridad del contenido (CSP)** en el propio HTML: `default-src 'none'`; scripts solo por hash (los de este archivo) y los de Google necesarios para Drive; sin `eval`, sin atributos `on…`, sin `<object>`, sin `<base>`, sin envío de formularios. La red solo puede ir al mismo sitio y a las APIs de Google.
+- **Todo lo que viene de un proyecto se trata como hostil**: títulos, notas, fichas, momentos, estados e idiomas se escapan al mostrarlos; `project.json` se sanea al abrir (ids solo `[A-Za-z0-9_-]`, rutas solo `bloques/<id>.md`, estado, idioma y tipo de ficha solo con valores conocidos). Un archivo con nombre raro se migra a una ruta segura sin perder el texto.
+- **Enlaces**: solo `http`, `https`, `mailto` y anclas `#`, en el editor, en el texto final y en las exportaciones (DOCX, EPUB, Google Docs).
+- **Archivos comprimidos** (.zip, .docx, .epub): máximo 64 MB de entrada, 128 MB descomprimido y 20.000 archivos; entradas con `../` o rutas absolutas se ignoran.
+- **Google Drive**: permiso `drive.file` (Tesela solo ve lo que crea o lo que el usuario elige). El token vive solo en memoria, dura una hora y se revoca al desconectar. Nombres de Drive con `/`, `\`, `.` o `..` se ignoran. Los archivos importados quedan en solo lectura: la app corta cualquier pedido que no sea de lectura sobre ellos.
+- **Clave de API del selector de Google**: no se publica. Se pega en la app y queda solo en ese navegador (`localStorage`); no viaja a Drive, a los proyectos ni a las exportaciones, y se borra desde el panel de Drive («Borrar la clave de este navegador»).
+- **Incrustación**: Tesela se niega a funcionar dentro de un `<iframe>` de otra página (GitHub Pages no permite la cabecera `frame-ancestors`).
+- **Gancho de pruebas**: solo se acepta servido desde `127.0.0.1` o `localhost`.
+
+## Auditoría del 30/12/2026 (v8.3)
+
+| Gravedad | Hallazgo | Estado |
+|---|---|---|
+| Alta | XSS guardado: el campo `status` de un bloque en `project.json` (de un .zip importado, de Drive o editado a mano) se insertaba sin escapar en el índice. Podía ejecutar código en el sitio y usar la sesión de Drive. | Corregido (valores permitidos + escape). Prueba: proyecto hostil en todos los campos y vistas. |
+| Media | Sin CSP: cualquier inyección futura corría sin límites. | Corregido (CSP estricta con hashes). |
+| Media | Ids y rutas de `project.json` sin sanear (comillas, `../`): rompían la apertura y eran vía de inyección en atributos y selectores. | Corregido (saneado y migración segura). |
+| Media | .zip y .docx «bomba»: uno de 150 KB que se expande a 150 MB se aceptaba (cuelgue o cierre de la pestaña con texto sin guardar). | Corregido (límites). |
+| Media | Incrustación en otra página (clickjacking). | Corregido (la app se detiene dentro de un iframe). |
+| Media | Todos los sitios de `jereguedesm.github.io` (Tesela, Polychess, Cuerda) comparten origen: un error en uno podría leer el almacenamiento del navegador de Tesela, y el ID de cliente de Google acepta pedidos desde cualquiera de ellos. | **Abierto**: ver recomendaciones. |
+| Baja | Nombres de archivo de Drive con `/` o `..` se convertían en rutas del proyecto. | Corregido. |
+| Baja | Entradas de .zip con `../`. | Corregido. |
+| Baja | Enlaces con protocolos raros (`data:`, `file:`…) en el editor y el texto final. | Corregido. |
+| Baja | Gancho de pruebas aceptado en cualquier sitio. | Corregido. |
+| Baja | La clave de API no se podía borrar desde la app. | Corregido. |
+| Info | Secretos en el historial de git (main y gh-pages): ninguno. Autor único con correo `noreply`. El ID de cliente es público por diseño. | Sin hallazgos. |
+| Info | Dependencias embebidas (TipTap 3.35, tiptap-markdown 0.9, markdown-it 14, fflate 0.8, d3-force 3, SortableJS 1.15.7): `npm audit` sin vulnerabilidades conocidas. | Sin hallazgos. |
+| Info | Service worker: solo cachea pedidos GET del mismo sitio; el HTML va primero a la red. | Sin hallazgos. |
+
+## Abierto y recomendaciones
+
+- **Origen propio para Tesela** (recomendado): publicarla en un dominio aparte (por ejemplo, un proyecto gratuito de Cloudflare Pages `*.pages.dev`, o un dominio propio) y autorizar en Google solo ese origen. Así ningún otro sitio de la cuenta comparte su almacenamiento ni su ID de cliente.
+- **CSP y Google**: la CSP se probó con Drive simulado; con Google real puede hacer falta sumar algún dominio si el inicio de sesión o el selector fallan (se vería como «Refused to…» en la consola).
+- **`style-src 'unsafe-inline'`**: necesario por los estilos en línea de la interfaz; una inyección de CSS no ejecuta código.
+- **GitHub Pages no permite cabeceras propias** (HSTS lo pone github.io; `frame-ancestors` se reemplaza con el bloqueo por código).

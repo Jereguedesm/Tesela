@@ -148,6 +148,8 @@
         const kids = await this.children(id);
         const sub = [];
         for (const k of kids) {
+          // un nombre con / o \\, o que sea . o .., no puede convertirse en una ruta del proyecto
+          if (typeof k.name !== 'string' || !k.name || /[\/\\\u0000-\u001f]/.test(k.name) || k.name === '.' || k.name === '..') continue;
           const path = pre + k.name;
           if (k.mimeType === FOLDER) { if (!dirs[path]) { dirs[path] = k.id; sub.push([k.id, path + '/']); } continue; }
           if (/^application\/vnd\.google-apps\./.test(k.mimeType)) continue;

@@ -118,13 +118,14 @@
   function readZip(bytes) {
     const lib = window.ENLib;
     let all;
-    try { all = lib.unzipSync(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)); } catch (_) { throw new Error('El archivo no es un .zip válido.'); }
+    try { all = EN.util.safeUnzip(bytes); } catch (e) { if (e && e.name === 'UnsafeArchive') throw e; throw new Error('El archivo no es un .zip válido.'); }
     const pj = Object.keys(all).filter(k => /(^|\/)project\.json$/.test(k) && !/(^|\/)\.(versiones|papelera)\//.test(k)).sort((a, b) => a.split('/').length - b.split('/').length)[0];
     if (!pj) throw new Error('El .zip no tiene un proyecto de Tesela (falta project.json).');
     const prefix = pj.slice(0, -'project.json'.length);
     const files = {};
     for (const [k, v] of Object.entries(all)) {
       if (!k.startsWith(prefix) || k.endsWith('/') || /(^|\/)(__MACOSX|\.DS_Store)/.test(k)) continue;
+      if (!EN.util.safeRelPath(k.slice(prefix.length))) continue; // sin ../ ni rutas absolutas
       files[k.slice(prefix.length)] = lib.strFromU8(v);
     }
     let project;

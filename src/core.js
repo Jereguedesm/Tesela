@@ -39,7 +39,28 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function fmtNum(n) { return n.toLocaleString('es-AR'); }
-  EN.util = { countWords, uid, nowISO, escapeHTML, fmtNum, wikiLinks, wikiDisplay, wikiUnescape, norm, WIKI_RE };
+  /* Descomprimir .zip/.docx/.epub con límites (contra archivos «bomba»): tamaño de entrada,
+   * cantidad de archivos y tamaño descomprimido (por archivo y total). */
+  const ZIP_LIMITS = { input: 64 * 1024 * 1024, entries: 20000, file: 64 * 1024 * 1024, total: 128 * 1024 * 1024 };
+  class UnsafeArchive extends Error { constructor(m) { super(m); this.name = 'UnsafeArchive'; } }
+  const MB = n => Math.round(n / 1048576) + ' MB';
+  function safeUnzip(bytes, limits) {
+    const L = Object.assign({}, ZIP_LIMITS, limits || {});
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (u8.length > L.input) throw new UnsafeArchive('El archivo es demasiado grande (' + MB(u8.length) + '; máximo ' + MB(L.input) + ').');
+    let n = 0, total = 0;
+    const out = global.ENLib.unzipSync(u8, { filter: f => {
+      if (++n > L.entries) throw new UnsafeArchive('El archivo tiene demasiados archivos adentro (más de ' + L.entries + ').');
+      if (f.originalSize > L.file || (total += f.originalSize) > L.total) throw new UnsafeArchive('El archivo es demasiado grande al descomprimirlo (más de ' + MB(L.total) + ').');
+      return true;
+    } });
+    let real = 0; for (const v of Object.values(out)) real += v.length;
+    if (real > L.total) throw new UnsafeArchive('El archivo es demasiado grande al descomprimirlo (más de ' + MB(L.total) + ').');
+    return out;
+  }
+  // Ruta interna segura (de un .zip o de Drive): sin ../, sin raíz absoluta ni barras invertidas.
+  function safeRelPath(p) { p = String(p || ''); return !!p && !p.startsWith('/') && !p.includes('\\') && !p.split('/').some(seg => seg === '..' || seg === '.') && !/[\u0000-\u001f]/.test(p); }
+  EN.util = { safeUnzip, safeRelPath, UnsafeArchive, ZIP_LIMITS, countWords, uid, nowISO, escapeHTML, fmtNum, wikiLinks, wikiDisplay, wikiUnescape, norm, WIKI_RE };
 
   /* ---------- Almacenamiento ----------
    * Interfaz común (todas async):
@@ -227,6 +248,71 @@
       nodes: [], characters: [], perspectives: [], settings: {}
     };
   }
+  /* ---------- Saneado de project.json (puede venir de un .zip, de Drive o editado a mano) ----------
+   * Ids y rutas se usan en atributos, selectores y nombres de archivo: solo [A-Za-z0-9_-].
+   * Un id raro se reemplaza (y se actualizan sus referencias); una ruta con ../ o fuera de bloques/
+   * no se lee nunca. Estado, idioma y tipo de ficha solo toman valores conocidos. */
+  const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+  const SAFE_LANG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
+  const STATUS_KEYS = ['idea', 'borrador', 'revisado', 'final'];
+  const ENTITY_TYPES = ['personaje', 'lugar', 'objeto', 'tema', 'perspectiva'];
+  function sanitizeIds(out) {
+    const migrate = [];
+    const blockMap = {};
+    const blocks = {};
+    for (const [key, b0] of Object.entries(out.blocks)) {
+      if (!b0 || typeof b0 !== 'object') continue;
+      const b = Object.assign({}, b0);
+      let id = SAFE_ID.test(key) ? key : uid('b');
+      while (blocks[id]) id = uid('b');
+      if (id !== key) blockMap[key] = id;
+      const want = blockPath(id);
+      const f = typeof b.file === 'string' ? b.file : '';
+      if (f !== want) {
+        // se lee una sola vez desde la ruta vieja si es inofensiva (dentro de bloques/, sin ../ ni subcarpetas)
+        if (/^bloques\/[^/\\]+\.md$/i.test(f) && !/(^|\/)\.\.(\/|$)/.test(f) && f !== want) migrate.push({ id, from: f });
+        else if (f && f !== want) migrate.push({ id, from: null, bad: f });
+        b.file = want;
+      }
+      b.id = id;
+      if (typeof b.lang !== 'string' || !SAFE_LANG.test(b.lang)) b.lang = 'es';
+      if (b.status != null && !STATUS_KEYS.includes(b.status)) delete b.status;
+      blocks[id] = b;
+    }
+    out.blocks = blocks;
+    const mapB = id => blockMap[id] || id;
+    for (const ch of out.chapters) {
+      if (!ch || typeof ch !== 'object') continue;
+      if (!SAFE_ID.test(String(ch.id || ''))) ch.id = uid('c');
+      if (Array.isArray(ch.blocks)) ch.blocks = ch.blocks.map(mapB);
+    }
+    out.chapters = out.chapters.filter(ch => ch && typeof ch === 'object');
+    const entMap = {};
+    out.entities = out.entities.filter(e => e && typeof e === 'object').map(e => {
+      if (!SAFE_ID.test(String(e.id || ''))) { const n = uid('e'); if (e.id != null) entMap[e.id] = n; e.id = n; }
+      if (!ENTITY_TYPES.includes(e.type)) e.type = 'personaje';
+      if (typeof e.name !== 'string') e.name = String(e.name || '');
+      return e;
+    });
+    out.connections = out.connections.filter(c => c && typeof c === 'object').map(c => {
+      if (!SAFE_ID.test(String(c.id || ''))) c.id = uid('k');
+      if (entMap[c.from]) c.from = entMap[c.from]; if (entMap[c.to]) c.to = entMap[c.to];
+      if (typeof c.label !== 'string') c.label = '';
+      return c;
+    });
+    out.trash = out.trash.filter(t => t && typeof t === 'object' && SAFE_ID.test(String(t.id || '')));
+    if (out.timeline && Array.isArray(out.timeline.order)) out.timeline.order = out.timeline.order.map(mapB).filter(id => SAFE_ID.test(String(id)));
+    if (out.settings && typeof out.settings === 'object' && out.settings.lastBlock) out.settings.lastBlock = mapB(out.settings.lastBlock);
+    if (out.graph && out.graph.positions && typeof out.graph.positions === 'object') {
+      const pos = {};
+      for (const [k, v] of Object.entries(out.graph.positions)) { const nk = entMap[k] || blockMap[k] || k; if (SAFE_ID.test(nk) && v && typeof v === 'object') pos[nk] = { x: +v.x || 0, y: +v.y || 0 }; }
+      out.graph.positions = pos;
+    }
+    if (typeof out.title !== 'string') out.title = String(out.title || 'Sin título');
+    // no se guarda en project.json: solo lo usa Persist.load
+    Object.defineProperty(out, '_migrate', { value: migrate, enumerable: false, configurable: true });
+  }
+
   function normalizeProject(p) {
     if (!p || typeof p !== 'object') throw new Error('project.json no tiene un objeto válido.');
     if (p.format && p.format !== FORMAT) throw new Error('project.json no es de este editor (format = ' + p.format + ').');
@@ -237,6 +323,7 @@
     if (!Array.isArray(out.chapters)) out.chapters = [];
     if (!out.blocks || typeof out.blocks !== 'object') out.blocks = {};
     for (const k of ['trash', 'nodes', 'connections', 'characters', 'perspectives', 'entities', 'entitiesTrash']) if (!Array.isArray(out[k])) out[k] = [];
+    sanitizeIds(out);
     if (!out.graph || typeof out.graph !== 'object') out.graph = {};
     if (!out.graph.positions || typeof out.graph.positions !== 'object') out.graph.positions = {};
     if (!out.timeline || typeof out.timeline !== 'object') out.timeline = { mode: 'auto', order: [] };
@@ -385,13 +472,21 @@
       const project = normalizeProject(parsed);
       const texts = new Map();
       const warnings = [];
+      const mig = new Map((project._migrate || []).map(m => [m.id, m]));
+      const removals = [], dirtyBlocks = [];
+      for (const m of mig.values()) {
+        if (m.from) warnings.push('El bloque «' + (project.blocks[m.id].title || m.id) + '» tenía un nombre de archivo inseguro; se pasa a ' + project.blocks[m.id].file + '.');
+        else warnings.push('Una ruta de bloque insegura en project.json se ignoró por seguridad (' + String(m.bad).slice(0, 80) + ').');
+      }
       for (const b of Object.values(project.blocks)) {
-        const t = await store.readText(b.file);
+        const m = mig.get(b.id);
+        let t = await store.readText(b.file);
+        if (t == null && m && m.from) { t = await store.readText(m.from); if (t != null) { removals.push(m.from); dirtyBlocks.push(b.id); } }
         if (t == null) { warnings.push('Falta el archivo ' + b.file + ' (bloque «' + (b.title || b.id) + '»): quedó vacío.'); texts.set(b.id, ''); }
         else texts.set(b.id, t.replace(/\r\n/g, '\n'));
       }
       // Archivos .md huérfanos (p. ej. si se cortó la luz antes de guardar project.json): se recuperan.
-      const known = new Set(Object.values(project.blocks).map(b => b.file));
+      const known = new Set(Object.values(project.blocks).map(b => b.file).concat(removals));
       const trashed = new Set(project.trash.map(t => t.id));
       const files = (await store.list(PATHS.blocks)).filter(n => n.toLowerCase().endsWith('.md'));
       const orphans = files.filter(n => !known.has(PATHS.blocks + '/' + n) && !trashed.has(n.replace(/\.md$/i, '')));
@@ -400,16 +495,18 @@
         let ch = project.chapters.find(c => c.title === 'Recuperados');
         if (!ch) { ch = Model.addChapter(project, 'Recuperados'); }
         for (const n of orphans) {
-          const id = n.replace(/\.md$/i, '');
+          let id = n.replace(/\.md$/i, '');
           const t = (await store.readText(PATHS.blocks + '/' + n)) || '';
-          project.blocks[id] = { id, title: '', file: PATHS.blocks + '/' + n, lang: 'es', notes: '', created: nowISO(), story: { when: '', order: null } };
+          // un nombre de archivo raro no se usa como id: id nuevo y el archivo se renombra al guardar
+          if (!SAFE_ID.test(id) || project.blocks[id]) { id = uid('b'); removals.push(PATHS.blocks + '/' + n); dirtyBlocks.push(id); }
+          project.blocks[id] = { id, title: '', file: blockPath(id), lang: 'es', notes: '', created: nowISO(), story: { when: '', order: null } };
           ch.blocks.push(id);
           texts.set(id, t.replace(/\r\n/g, '\n'));
         }
         warnings.push(orphans.length + ' archivo(s) de bloque no figuraban en project.json y se recuperaron en el capítulo «Recuperados».');
         recoveredChanged = true;
       }
-      return { project, texts, warnings, changed: recoveredChanged };
+      return { project, texts, warnings, changed: recoveredChanged || mig.size > 0, removals, dirtyBlocks };
     }
   };
   EN.Persist = Persist;
@@ -505,6 +602,7 @@
       const MarkdownIt = (global.ENLib && global.ENLib.MarkdownIt);
       if (!MarkdownIt) throw new Error('Falta markdown-it');
       _md = new MarkdownIt('default', { html: false, linkify: false, typographer: false, breaks: false });
+      _md.validateLink = url => /^(https?:\/\/|mailto:|#)/i.test(String(url).trim()) || !/^[a-z][a-z0-9+.-]*:/i.test(String(url).trim());
     }
     return _md;
   }
