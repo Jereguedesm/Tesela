@@ -40,7 +40,8 @@ Tesela puede guardar proyectos en tu Google Drive para seguirlos desde cualquier
 - **Qué ve Tesela:** solo lo que crea ella (permiso `drive.file`). No puede leer ni tocar el resto de tu Drive.
 - **Sin conexión:** Tesela guarda primero en el equipo y sube unos segundos después. Sin internet seguís escribiendo; el botón de la nube muestra lo pendiente y sube solo cuando vuelve la conexión, también si cerraste la pestaña en el medio.
 - **Dos equipos:** cada subida marca qué equipo guardó. Si el proyecto cambió desde otro equipo, Tesela avisa antes de pisar nada: sin cambios propios pendientes, **Cargar los cambios**; con cambios propios, **Traer lo de Drive** (tus cambios quedan como copia en el navegador) o **Subir lo de este equipo** (lo de Drive queda en el historial de versiones de Drive). Las versiones y la papelera se bajan recién cuando se usan.
-- **Google Docs:** Exportar → **Google Docs** sube el texto final como documento de Google (con los estilos del DOCX) en la carpeta Tesela (proyectos). Va en un solo sentido; la segunda vez pregunta si actualiza el mismo Doc o crea otro. Para traer texto de Docs: descargarlo como DOCX y usar Importar.
+- **Importar de Drive, siempre como copia:** en el inicio, **Importar un archivo de Drive (como copia)…** abre el selector de Google; se elige un documento de Google, .docx, .md o .txt. Tesela lo lee, arma un proyecto nuevo dentro de Tesela (proyectos) y trabaja sobre esa copia. El original nunca se escribe, renombra, mueve ni borra: la app corta cualquier pedido que no sea de lectura sobre ese archivo, también en sesiones siguientes.
+- **Google Docs:** Exportar → **Google Docs** sube el texto final como documento de Google (con los estilos del DOCX) en la carpeta Tesela (proyectos). Va en un solo sentido; la segunda vez pregunta si actualiza el mismo Doc o crea otro. Solo actualiza Docs creados por Tesela al exportar (marcados así en Drive), nunca uno importado ni otro tuyo. Para traer texto de Docs: descargarlo como DOCX y usar Importar.
 - **La sesión dura una hora:** cuando vence, lo escrito sigue guardado en el equipo y el botón de la nube pide **Reconectar**.
 
 ### Configurar el ID de cliente (una vez, gratis)
@@ -54,7 +55,9 @@ Google pide que cada app tenga su propio ID de cliente. Se crea en un proyecto d
 5. **Acceso a datos → Agregar o quitar permisos:** `.../auth/drive.file`.
 6. **Clientes → Crear cliente →** Aplicación web, **Orígenes autorizados de JavaScript:** `https://jereguedesm.github.io` (y el origen desde donde la sirvas, si es otro). Copiar el ID (termina en `.apps.googleusercontent.com`).
 
-El ID no es secreto: va en `BUILT_IN_CLIENT_ID` de `src/ui-drive.js`, o se pega en el panel de Drive de la app (queda en ese navegador).
+7. Para importar archivos de tu Drive (selector de Google): **APIs y servicios → Biblioteca →** «Google Picker API» → **Habilitar**; después **APIs y servicios → Credenciales → Crear credenciales → Clave de API**, restringida a sitios web `https://jereguedesm.github.io/*` y a la API «Google Picker API».
+
+El ID de cliente y la clave no son secretos (quedan visibles en cualquier app web): van en `BUILT_IN_CLIENT_ID` y `BUILT_IN_API_KEY` de `src/ui-drive.js`, o se pegan en la app (quedan en ese navegador). El número de proyecto que pide el selector se toma del ID de cliente (es su primera parte, antes del guion).
 
 ## La carpeta del proyecto
 
@@ -155,6 +158,7 @@ Cada versión tiene su commit y su tag; `tesela.html` es siempre el de ese commi
 - **v4.0:** Vista Tiempo (Alt+5) con tres modos: Arcos (saltos temporales y menciones dibujados como arcos), Dos ejes (orden de lectura frente a orden de la historia) y Orden de la historia. Momentos por escena, con fechas o expresiones relativas («tres años antes», «al día siguiente»).
 - **v5.0:** Lector en voz alta (Alt+L) por bloque, capítulo u obra, con resaltado de la frase que se lee. Voz por idioma (prefiere voces locales), velocidad y tono ajustables.
 - **v6.0:** «--» se convierte en raya mientras se escribe. Diccionario y sinónimos sin conexión, en español e inglés (archivos aparte en dic/); panel con Shift+F7 o Alt+S. Exportar a EPUB 3.
+- **v8.2:** Importar un archivo de Drive (Doc, DOCX, MD, TXT) siempre como copia, con el original protegido contra escrituras; exportar a Google Docs solo actualiza Docs creados por Tesela. Arreglo: al subir un proyecto con varios bloques a la vez podía crear carpetas `bloques` duplicadas.
 - **v8.1:** Proyectos en Google Drive (abrir, crear, copiar el abierto), trabajo sin conexión con subida en segundo plano, aviso de cambios desde otro equipo con opciones para traer o subir, exportación a Google Docs.
 - **v8.0:** Funciona en el celular: barra compacta con menú ⋯, índice deslizable, arrastre táctil, Mapa y Tiempo con pellizco y paneles a pantalla completa. Proyectos guardados en el navegador cuando no hay acceso a carpetas, y exportar e importar el proyecto completo como .zip. Se puede abrir desde GitHub Pages e instalar como app sin conexión (manifest y service worker). Diccionarios descargables desde el sitio. El botón de inicio pasa a «Empezar un proyecto nuevo…».
 - **v7.0:** Buscar y reemplazar en toda la obra (Ctrl+F, Ctrl+H). Importar DOCX, Markdown o texto plano. Copia de seguridad automática en otra carpeta. Estado por bloque (idea, borrador, revisado, final). Revisor tipográfico y de estilo sin IA (Alt+R). Modo foco (Ctrl+Shift+F). Se suman las fuentes modulares (src/), las pruebas (tests/), las herramientas (tools/) y el script de armado (build.mjs).
@@ -211,6 +215,10 @@ node tests/drive-chrome.mjs /tmp/deps2/node_modules  # Drive y carpetas en Chrom
 ```
 
 Requiere Node 18 o superior. Las fuentes corresponden a la última versión; las versiones anteriores se conservan solo como HTML armado.
+
+## Decisiones
+
+Las decisiones de diseño, con fecha y motivo, están en [DECISIONES.md](DECISIONES.md).
 
 ## Licencia
 

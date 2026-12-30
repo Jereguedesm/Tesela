@@ -171,6 +171,42 @@ try {
   await p1.evaluate(() => document.querySelector('#driveGrid .drive-card').click());
   ok(await waitFor(p1, () => EN.app.S.drive && (EN.app.S.texts.get(EN.app.S.current) || '').endsWith('Sin internet.')), 'reabre con el último texto');
   ok(await p1.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'barra sin desborde con el botón Drive');
+  console.log('10. Importar un archivo de Drive como copia (el original no se toca)');
+  const docxArr = await p2.evaluate(() => Array.from(EN.app.exportDocxBytes({ scope: 'obra' })));
+  const origDoc = fd.addUserFile('Borrador de Ana', 'application/vnd.google-apps.document', Buffer.from(docxArr));
+  const origDocx = fd.addUserFile('Cuento suelto.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', Buffer.from(docxArr));
+  const snap = f => JSON.stringify([f.version, f.name, f.parents, f.trashed, f.content.toString('base64'), f.appProperties]);
+  const before = [snap(origDoc), snap(origDocx)];
+  const logStart = fd.state.log.length;
+  await p2.evaluate(() => EN.app.closeProject());
+  ok(await p2.$eval('#btnDriveImport', e => !e.hidden), 'conectado: aparece «Importar un archivo de Drive (como copia)…»');
+  for (const [orig, title] of [[origDoc, 'Borrador de Ana'], [origDocx, 'Cuento suelto']]) {
+    await p2.evaluate(id => { window.__TESELA_DRIVE_TEST__.pick = async () => ({ id }); }, orig.id);
+    await p2.evaluate(() => document.querySelector('#btnDriveImport').click());
+    ok(await waitFor(p2, t => EN.app.S.drive && EN.app.S.project && EN.app.S.project.title === t, title), 'se abrió la copia «' + title + '»');
+    const info = await p2.evaluate(() => ({ imp: EN.app.S.project.settings.importedFrom, words: EN.ui.totalWords(), folder: EN.ui.drive.current().folderId }));
+    ok(info.imp && info.imp.id === orig.id, 'la copia recuerda el original');
+    ok(info.words > 0, 'la copia tiene el texto (' + info.words + ' palabras)');
+    ok(info.folder !== orig.id && fd.files.get(info.folder).appProperties.tesela === 'project', 'la copia es una carpeta de Tesela');
+    await type(p2, ' Editado en la copia.'); await pushNow(p2);
+    // exportar a Docs: crea un Doc propio, aunque se intente apuntar al original
+    await p2.evaluate(id => { EN.app.S.project.settings.gdocId = id; }, orig.id);
+    await p2.click('#btnExport'); await sleep(200);
+    await p2.click('input[name="xFormat"][value="gdocs"]'); await p2.click('#xGo');
+    ok(await waitFor(p2, () => !!document.querySelector('#gdOpen')), 'exportó a Google Docs');
+    ok(!(await p2.$('#gdUpd')), 'no ofreció «Actualizar» sobre el original');
+    const newId = await p2.evaluate(() => EN.app.S.project.settings.gdocId);
+    ok(newId !== orig.id && fd.files.get(newId).appProperties.tesela === 'export', 'el Doc exportado es nuevo y de Tesela');
+    await p2.click('#modal [data-close="ok"]'); await sleep(100);
+    await p2.evaluate(() => EN.app.closeProject());
+  }
+  const writes = fd.state.log.slice(logStart).filter(l => (l.id === origDoc.id || l.id === origDocx.id) && l.method !== 'GET');
+  ok(writes.length === 0, 'sobre los originales solo hubo lecturas (' + writes.length + ' escrituras)');
+  ok(snap(origDoc) === before[0] && snap(origDocx) === before[1], 'los originales quedan intactos: contenido, versión, nombre, carpeta');
+  ok(await p2.evaluate(id => EN.Drive.isProtected(id), origDoc.id), 'el original queda protegido en esta sesión');
+  const prot = await p2.evaluate(() => JSON.parse(localStorage.getItem('tesela.drive.protected') || '[]'));
+  ok(prot.includes(origDoc.id) && prot.includes(origDocx.id), 'y entre sesiones');
+
   ok(errors.length === 0, 'sin errores de página: ' + errors.join(' | '));
 } finally {
   await browser.close(); app.close(); drive.close();

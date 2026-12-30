@@ -32,6 +32,10 @@
   }
 
   /* ---------------- API ---------------- */
+  /* Archivos importados (ajenos a la carpeta de Tesela): solo lectura, siempre.
+   * Cualquier pedido que no sea de lectura sobre uno de estos ids se corta acá, antes de salir a la red. */
+  const PROTECTED = new Set();
+  const protect = id => { if (id) PROTECTED.add(String(id)); };
   class DriveApi {
     // opts: { getToken(force) -> Promise<string>, fetch?, base? }
     constructor(opts) {
@@ -44,6 +48,8 @@
       o = o || {};
       const qs = o.query ? '?' + Object.entries(o.query).filter(([, v]) => v != null).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&') : '';
       const url = this.base + (o.upload ? '/upload/drive/v3' : '/drive/v3') + path + qs;
+      const target = (path.match(/^\/files\/([^/?]+)/) || [])[1];
+      if (method !== 'GET' && target && PROTECTED.has(decodeURIComponent(target))) throw new DriveError('Tesela no modifica archivos importados: trabaja sobre una copia.', { protected: true });
       let force = false, netFails = 0;
       for (let attempt = 0; attempt < 6; attempt++) {
         const token = await this.getToken(force);
@@ -62,6 +68,7 @@
           try { const j = await res.json(); if (j && j.error && j.error.message) msg += ': ' + j.error.message; } catch (_) {}
           throw new DriveError(msg, { status: res.status, auth: res.status === 401 });
         }
+        if (o.bytes) return new Uint8Array(await res.arrayBuffer());
         if (o.raw) return res.text();
         if (res.status === 204) return null;
         const txt = await res.text();
@@ -82,6 +89,20 @@
     patch(id, meta) { return this.req('PATCH', '/files/' + encodeURIComponent(id), { query: { fields: FIELDS }, headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(meta) }); }
     trash(id) { return this.patch(id, { trashed: true }); }
     download(id) { return this.req('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' }, raw: true }); }
+    downloadBytes(id) { return this.req('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' }, bytes: true }); }
+    exportBytes(id, mime) { return this.req('GET', '/files/' + encodeURIComponent(id) + '/export', { query: { mimeType: mime }, bytes: true }); }
+    /* Lee un archivo elegido por el usuario fuera de la carpeta de Tesela, sin modificarlo:
+     * lo marca como protegido y solo hace pedidos GET. Devuelve { name, bytes, kind }. */
+    async readSource(id) {
+      protect(id);
+      const m = await this.get(id, 'id,name,mimeType,version');
+      const base = String(m.name || 'Documento').replace(/\.(docx|md|markdown|txt|text)$/i, '');
+      if (m.mimeType === GDOC) return { meta: m, title: base, name: base + '.docx', bytes: await this.exportBytes(id, DOCX), kind: 'Google Docs' };
+      const ext = (String(m.name).match(/\.(docx|md|markdown|txt|text)$/i) || [])[1];
+      const name = ext ? m.name : m.mimeType === DOCX ? base + '.docx' : /markdown/.test(m.mimeType) ? base + '.md' : base + '.txt';
+      if (!ext && !/^(text\/|application\/vnd\.openxmlformats-officedocument\.wordprocessingml)/.test(m.mimeType)) throw new DriveError('Ese tipo de archivo no se puede importar (' + m.mimeType + '). Usá un documento de Google, .docx, .md o .txt.');
+      return { meta: m, title: base, name, bytes: await this.downloadBytes(id), kind: ext ? ext.toUpperCase() : 'texto' };
+    }
     createFolder(name, parentId, appProperties) {
       const meta = { name, mimeType: FOLDER, appProperties: appProperties || {} };
       if (parentId) meta.parents = [parentId];
@@ -139,7 +160,9 @@
       return { files, dirs };
     }
     // Sube un .docx convirtiéndolo en documento de Google (o reemplaza el contenido de uno existente).
-    createDoc(name, parentId, bytes) { return this.createFile(name, parentId, bytes, DOCX, { mimeType: GDOC }); }
+    createDoc(name, parentId, bytes) { return this.createFile(name, parentId, bytes, DOCX, { mimeType: GDOC, appProperties: { tesela: 'export' } }); }
+    // ¿Es un Doc que creó Tesela al exportar? Solo esos se actualizan.
+    async isTeselaExport(id) { if (PROTECTED.has(String(id))) return false; const m = await this.get(id, 'id,trashed,name,appProperties'); return !m.trashed && !!m.appProperties && m.appProperties.tesela === 'export' ? m : false; }
     updateDoc(id, bytes) { return this.updateFile(id, bytes, DOCX); }
   }
 
@@ -230,14 +253,21 @@
     }
     marker() { return { appProperties: { tesela: 'project-json', dev: this.device.id, devName: String(this.device.name || '').slice(0, 60), at: new Date().toISOString() } }; }
 
-    async _folder(dir) {
-      if (this.dirs[dir]) return this.dirs[dir];
-      const parent = await this._folder(dirOf(dir));
-      const name = baseOf(dir);
-      const existing = (await this.api.list(qstr(parent) + ' in parents and trashed=false and name=' + qstr(name) + " and mimeType='" + FOLDER + "'"))[0];
-      const f = existing || await this.api.createFolder(name, parent);
-      this.dirs[dir] = f.id;
-      return f.id;
+    // Crea (una sola vez, aunque se pida en paralelo) la carpeta de Drive para una ruta.
+    _folder(dir) {
+      if (this.dirs[dir]) return Promise.resolve(this.dirs[dir]);
+      this._pendingDirs = this._pendingDirs || {};
+      if (!this._pendingDirs[dir]) {
+        this._pendingDirs[dir] = (async () => {
+          const parent = await this._folder(dirOf(dir));
+          const name = baseOf(dir);
+          const existing = (await this.api.list(qstr(parent) + ' in parents and trashed=false and name=' + qstr(name) + " and mimeType='" + FOLDER + "'"))[0];
+          const f = existing || await this.api.createFolder(name, parent);
+          this.dirs[dir] = f.id;
+          return f.id;
+        })().finally(() => { delete this._pendingDirs[dir]; });
+      }
+      return this._pendingDirs[dir];
     }
     async _upload(path, text, withMarker) {
       const e = this.files[path];
@@ -403,5 +433,5 @@
     return sync;
   }
 
-  EN.Drive = { DriveApi, DriveSync, DriveError, createProject, FOLDER, GDOC, ROOT_NAME, eager };
+  EN.Drive = { DriveApi, DriveSync, DriveError, createProject, protect, isProtected: id => PROTECTED.has(String(id)), FOLDER, GDOC, DOCX, ROOT_NAME, eager };
 })(typeof window !== 'undefined' ? window : globalThis);

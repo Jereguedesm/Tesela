@@ -724,7 +724,7 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
     <div class="brand-text">
       <div class="brand-row"><svg class="logo big" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".75"/><rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".35"/></svg><h1>Tesela</h1></div>
       <p class="tagline">Escribí en bloques y ordenalos arrastrando.</p>
-      <p class="brand-meta">Editor de textos y proyectos de escritura · versión 8.1 · funciona sin internet</p>
+      <p class="brand-meta">Editor de textos y proyectos de escritura · versión 8.2 · funciona sin internet</p>
     </div>
   </section>
   <section class="start-main">
@@ -745,6 +745,7 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
         <button id="btnNew" class="link-btn">Empezar un proyecto nuevo…</button>
         <button id="btnImportZip" class="link-btn">Importar un proyecto (.zip)…</button>
         <button id="btnDriveStart" class="link-btn">Abrir mis proyectos de Google Drive…</button>
+        <button id="btnDriveImport" class="link-btn" hidden title="Tesela hace una copia en su carpeta y trabaja sobre ella; el archivo original no se toca">Importar un archivo de Drive (como copia)…</button>
         <button id="btnDemo" class="link-btn">Probar sin guardar</button>
       </div>
       <div id="startError"></div>
@@ -3119,7 +3120,31 @@ ${n.innerHTML}
     throw new Error('Formato no reconocido: ' + name + '. Usá .docx, .md o .txt.');
   }
 
-  EN.Importer = { parseDocx, parseMarkdown, parseText, parseFile, segment, defaultOptions, headingLevels, segsToMd, SEP_RE };
+  /* Arma los archivos de un proyecto nuevo a partir de capítulos ya cortados (segment).
+   * Devuelve { ruta: texto } listo para guardar en cualquier almacenamiento. */
+  async function buildProjectFiles(title, chapters, lang, settings) {
+    const store = new EN.MemoryStore(title);
+    const p = await EN.Persist.init(store, title);
+    const first = p.chapters[0]; const firstId = first.blocks[0];
+    const texts = {};
+    chapters.forEach((c, ci) => {
+      const ch = ci === 0 ? first : EN.Model.addChapter(p, c.title);
+      if (ci === 0) ch.title = c.title;
+      c.blocks.forEach((b, bi) => {
+        const blk = ci === 0 && bi === 0 ? p.blocks[firstId] : EN.Model.addBlock(p, ch.id, null, {});
+        blk.title = b.title || ''; blk.lang = lang || 'es';
+        texts[blk.file] = b.md || '';
+      });
+    });
+    Object.assign(p.settings, settings || {});
+    for (const [f, t] of Object.entries(texts)) await store.writeText(f, t);
+    await store.writeText('project.json', EN.Model.serializeProject(p));
+    const out = {};
+    for (const k of await store.listAll()) out[k] = await store.readText(k);
+    return out;
+  }
+
+  EN.Importer = { buildProjectFiles, parseDocx, parseMarkdown, parseText, parseFile, segment, defaultOptions, headingLevels, segsToMd, SEP_RE };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* ===================================================================
@@ -3156,6 +3181,10 @@ ${n.innerHTML}
   }
 
   /* ---------------- API ---------------- */
+  /* Archivos importados (ajenos a la carpeta de Tesela): solo lectura, siempre.
+   * Cualquier pedido que no sea de lectura sobre uno de estos ids se corta acá, antes de salir a la red. */
+  const PROTECTED = new Set();
+  const protect = id => { if (id) PROTECTED.add(String(id)); };
   class DriveApi {
     // opts: { getToken(force) -> Promise<string>, fetch?, base? }
     constructor(opts) {
@@ -3168,6 +3197,8 @@ ${n.innerHTML}
       o = o || {};
       const qs = o.query ? '?' + Object.entries(o.query).filter(([, v]) => v != null).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&') : '';
       const url = this.base + (o.upload ? '/upload/drive/v3' : '/drive/v3') + path + qs;
+      const target = (path.match(/^\/files\/([^/?]+)/) || [])[1];
+      if (method !== 'GET' && target && PROTECTED.has(decodeURIComponent(target))) throw new DriveError('Tesela no modifica archivos importados: trabaja sobre una copia.', { protected: true });
       let force = false, netFails = 0;
       for (let attempt = 0; attempt < 6; attempt++) {
         const token = await this.getToken(force);
@@ -3186,6 +3217,7 @@ ${n.innerHTML}
           try { const j = await res.json(); if (j && j.error && j.error.message) msg += ': ' + j.error.message; } catch (_) {}
           throw new DriveError(msg, { status: res.status, auth: res.status === 401 });
         }
+        if (o.bytes) return new Uint8Array(await res.arrayBuffer());
         if (o.raw) return res.text();
         if (res.status === 204) return null;
         const txt = await res.text();
@@ -3206,6 +3238,20 @@ ${n.innerHTML}
     patch(id, meta) { return this.req('PATCH', '/files/' + encodeURIComponent(id), { query: { fields: FIELDS }, headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(meta) }); }
     trash(id) { return this.patch(id, { trashed: true }); }
     download(id) { return this.req('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' }, raw: true }); }
+    downloadBytes(id) { return this.req('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' }, bytes: true }); }
+    exportBytes(id, mime) { return this.req('GET', '/files/' + encodeURIComponent(id) + '/export', { query: { mimeType: mime }, bytes: true }); }
+    /* Lee un archivo elegido por el usuario fuera de la carpeta de Tesela, sin modificarlo:
+     * lo marca como protegido y solo hace pedidos GET. Devuelve { name, bytes, kind }. */
+    async readSource(id) {
+      protect(id);
+      const m = await this.get(id, 'id,name,mimeType,version');
+      const base = String(m.name || 'Documento').replace(/\.(docx|md|markdown|txt|text)$/i, '');
+      if (m.mimeType === GDOC) return { meta: m, title: base, name: base + '.docx', bytes: await this.exportBytes(id, DOCX), kind: 'Google Docs' };
+      const ext = (String(m.name).match(/\.(docx|md|markdown|txt|text)$/i) || [])[1];
+      const name = ext ? m.name : m.mimeType === DOCX ? base + '.docx' : /markdown/.test(m.mimeType) ? base + '.md' : base + '.txt';
+      if (!ext && !/^(text\/|application\/vnd\.openxmlformats-officedocument\.wordprocessingml)/.test(m.mimeType)) throw new DriveError('Ese tipo de archivo no se puede importar (' + m.mimeType + '). Usá un documento de Google, .docx, .md o .txt.');
+      return { meta: m, title: base, name, bytes: await this.downloadBytes(id), kind: ext ? ext.toUpperCase() : 'texto' };
+    }
     createFolder(name, parentId, appProperties) {
       const meta = { name, mimeType: FOLDER, appProperties: appProperties || {} };
       if (parentId) meta.parents = [parentId];
@@ -3263,7 +3309,9 @@ ${n.innerHTML}
       return { files, dirs };
     }
     // Sube un .docx convirtiéndolo en documento de Google (o reemplaza el contenido de uno existente).
-    createDoc(name, parentId, bytes) { return this.createFile(name, parentId, bytes, DOCX, { mimeType: GDOC }); }
+    createDoc(name, parentId, bytes) { return this.createFile(name, parentId, bytes, DOCX, { mimeType: GDOC, appProperties: { tesela: 'export' } }); }
+    // ¿Es un Doc que creó Tesela al exportar? Solo esos se actualizan.
+    async isTeselaExport(id) { if (PROTECTED.has(String(id))) return false; const m = await this.get(id, 'id,trashed,name,appProperties'); return !m.trashed && !!m.appProperties && m.appProperties.tesela === 'export' ? m : false; }
     updateDoc(id, bytes) { return this.updateFile(id, bytes, DOCX); }
   }
 
@@ -3354,14 +3402,21 @@ ${n.innerHTML}
     }
     marker() { return { appProperties: { tesela: 'project-json', dev: this.device.id, devName: String(this.device.name || '').slice(0, 60), at: new Date().toISOString() } }; }
 
-    async _folder(dir) {
-      if (this.dirs[dir]) return this.dirs[dir];
-      const parent = await this._folder(dirOf(dir));
-      const name = baseOf(dir);
-      const existing = (await this.api.list(qstr(parent) + ' in parents and trashed=false and name=' + qstr(name) + " and mimeType='" + FOLDER + "'"))[0];
-      const f = existing || await this.api.createFolder(name, parent);
-      this.dirs[dir] = f.id;
-      return f.id;
+    // Crea (una sola vez, aunque se pida en paralelo) la carpeta de Drive para una ruta.
+    _folder(dir) {
+      if (this.dirs[dir]) return Promise.resolve(this.dirs[dir]);
+      this._pendingDirs = this._pendingDirs || {};
+      if (!this._pendingDirs[dir]) {
+        this._pendingDirs[dir] = (async () => {
+          const parent = await this._folder(dirOf(dir));
+          const name = baseOf(dir);
+          const existing = (await this.api.list(qstr(parent) + ' in parents and trashed=false and name=' + qstr(name) + " and mimeType='" + FOLDER + "'"))[0];
+          const f = existing || await this.api.createFolder(name, parent);
+          this.dirs[dir] = f.id;
+          return f.id;
+        })().finally(() => { delete this._pendingDirs[dir]; });
+      }
+      return this._pendingDirs[dir];
     }
     async _upload(path, text, withMarker) {
       const e = this.files[path];
@@ -3527,7 +3582,7 @@ ${n.innerHTML}
     return sync;
   }
 
-  EN.Drive = { DriveApi, DriveSync, DriveError, createProject, FOLDER, GDOC, ROOT_NAME, eager };
+  EN.Drive = { DriveApi, DriveSync, DriveError, createProject, protect, isProtected: id => PROTECTED.has(String(id)), FOLDER, GDOC, DOCX, ROOT_NAME, eager };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -7829,9 +7884,18 @@ ${n.innerHTML}
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   // ID de cliente OAuth del proyecto de Google Cloud de Tesela (no es secreto).
   const BUILT_IN_CLIENT_ID = '';
+  // Clave de API para el selector de archivos de Google (Picker), restringida al sitio. Tampoco es secreta.
+  const BUILT_IN_API_KEY = '';
   const TEST = window.__TESELA_DRIVE_TEST__ || null; // solo lo definen las pruebas automáticas
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) {} } };
   const clientId = () => ls.get('tesela.drive.clientId') || BUILT_IN_CLIENT_ID;
+  const apiKey = () => ls.get('tesela.drive.apiKey') || BUILT_IN_API_KEY;
+  // El número de proyecto de Google Cloud es la primera parte del ID de cliente (antes del guion).
+  const appId = () => (clientId().match(/^(\d+)-/) || [])[1] || '';
+  // Archivos importados: solo lectura para siempre (también entre sesiones)
+  const protectedIds = () => { try { return JSON.parse(ls.get('tesela.drive.protected') || '[]'); } catch (_) { return []; } };
+  const rememberProtected = id => { const l = protectedIds(); if (!l.includes(id)) { l.push(id); ls.set('tesela.drive.protected', JSON.stringify(l.slice(-500))); } D.protect(id); };
+  protectedIds().forEach(D.protect);
 
   /* ---------- Equipo (para el aviso «cambió en otra PC») ---------- */
   function deviceName() {
@@ -8031,6 +8095,8 @@ ${n.innerHTML}
     cur = s;
     const ok = await A.openStore(s, { drive: true });
     if (!ok) { cur = null; return false; }
+    const imp = S.project.settings && S.project.settings.importedFrom;
+    if (imp && imp.id) rememberProtected(imp.id);
     known.put({ id: s.folderId, title: S.project.title || s.name, words: U.totalWords(), modified: new Date().toISOString() });
     s.setInfo({ title: S.project.title || s.name, words: U.totalWords() });
     onDriveStatus(s.hasPending() ? 'pending' : 'saved', s.lastSync);
@@ -8122,7 +8188,8 @@ ${n.innerHTML}
       const a = api();
       const root = await a.root(true);
       let prev = null;
-      if (whole && P.settings && P.settings.gdocId) { try { const m = await a.get(P.settings.gdocId, 'id,trashed,name'); if (!m.trashed) prev = m; } catch (_) {} }
+      // Solo se actualiza un Doc que creó Tesela al exportar; nunca un documento importado ni otro ajeno.
+      if (whole && P.settings && P.settings.gdocId) { try { prev = (await a.isTeselaExport(P.settings.gdocId)) || null; } catch (_) { prev = null; } }
       let mode = 'new';
       if (prev) {
         busy(null);
@@ -8135,7 +8202,7 @@ ${n.innerHTML}
         busy('Subiendo a Google Docs…');
       }
       let doc;
-      if (mode === 'update') { try { doc = await a.updateDoc(prev.id, bytes); } catch (_) { doc = null; } }
+      if (mode === 'update' && !D.isProtected(prev.id)) { try { doc = await a.updateDoc(prev.id, bytes); } catch (_) { doc = null; } }
       if (!doc) doc = await a.createDoc(name, root.id, bytes);
       if (whole && P.settings.gdocId !== doc.id) { P.settings.gdocId = doc.id; S.saver.markProject(); }
       busy(null);
@@ -8144,6 +8211,74 @@ ${n.innerHTML}
         '<div class="modal-actions"><a class="btn primary" id="gdOpen" href="' + escapeHTML(url) + '" target="_blank" rel="noopener">Abrir en Google Docs</a><button data-close="ok">Cerrar</button></div>');
       return doc;
     } catch (e) { busy(null); if (e && e.noClient) { openPanel(); return null; } U.alertModal('No se pudo exportar a Google Docs', escapeHTML(e.message || String(e))); return null; }
+  }
+
+  /* ---------- Importar un archivo de Drive (siempre como copia) ----------
+   * El archivo elegido queda en solo lectura: Tesela lo lee, arma un proyecto nuevo
+   * dentro de su carpeta y trabaja sobre esa copia. El original no se escribe, renombra,
+   * mueve ni borra (DriveApi corta cualquier pedido que no sea de lectura sobre él). */
+  function loadPicker() {
+    if (window.google && google.picker) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const go = () => window.gapi.load('picker', { callback: res, onerror: () => rej(new Error('No se pudo cargar el selector de Google.')) });
+      if (window.gapi) return go();
+      const sc = document.createElement('script'); sc.src = 'https://apis.google.com/js/api.js'; sc.async = true;
+      sc.onload = go; sc.onerror = () => { sc.remove(); rej(new Error('No se pudo cargar el selector de Google. ¿Hay conexión?')); };
+      document.head.appendChild(sc);
+    });
+  }
+  async function pickDriveFile() {
+    if (TEST) return TEST.pick ? TEST.pick() : null;
+    if (!apiKey()) throw new D.DriveError('Falta la clave de API del selector de Google.', { noKey: true });
+    await loadPicker();
+    return new Promise(resolve => {
+      const P = google.picker;
+      const view = new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false)
+        .setMimeTypes([D.GDOC, D.DOCX, 'text/plain', 'text/markdown', 'text/x-markdown'].join(','));
+      const picker = new P.PickerBuilder().addView(view).setOAuthToken(Auth.token).setDeveloperKey(apiKey()).setAppId(appId())
+        .setLocale('es').setTitle('Elegí el archivo a importar (Tesela trabaja sobre una copia)')
+        .setCallback(d => { if (d.action === P.Action.PICKED) resolve(d.docs && d.docs[0] ? { id: d.docs[0].id, name: d.docs[0].name, mimeType: d.docs[0].mimeType } : null); else if (d.action === P.Action.CANCEL) resolve(null); })
+        .build();
+      picker.setVisible(true);
+    });
+  }
+  async function importFromDrive() {
+    try {
+      await ensureConnected();
+      const doc = await pickDriveFile();
+      if (!doc) return null;
+      rememberProtected(doc.id);
+      busy('Leyendo «' + (doc.name || 'archivo') + '» (sin modificarlo)…');
+      const a = api();
+      const src = await a.readSource(doc.id);
+      const I = EN.Importer;
+      const items = I.parseFile(src.name, src.bytes);
+      if (!items.some(i => i.t === 'p' || i.t === 'h')) throw new Error('El archivo no tiene texto.');
+      const chapters = I.segment(items, I.defaultOptions(items));
+      const files = await I.buildProjectFiles(src.title, chapters, 'es', { importedFrom: { id: src.meta.id, name: src.meta.name, kind: src.kind, version: String(src.meta.version || ''), at: new Date().toISOString() } });
+      busy('Creando la copia en tu Drive…');
+      const root = await a.root(true);
+      const s = await D.createProject(a, root.id, src.title, files, mk);
+      busy(null);
+      if (S.project && !(await A.closeProject())) return s;
+      await enter(s);
+      const nb = chapters.reduce((n, c) => n + c.blocks.length, 0);
+      U.toast('Importado como copia: ' + chapters.length + ' capítulo(s), ' + nb + ' bloque(s). «' + src.meta.name + '» no se modificó.');
+      return s;
+    } catch (e) {
+      busy(null);
+      if (e && e.noClient) { openPanel(); return null; }
+      if (e && e.noKey) { askApiKey(); return null; }
+      U.alertModal('No se pudo importar desde Drive', escapeHTML(e.message || String(e)));
+      return null;
+    }
+  }
+  function askApiKey() {
+    return U.openModal('<h2>Falta la clave de API</h2><p>Para elegir un archivo de tu Drive, Google pide una <b>clave de API</b> del mismo proyecto de Google Cloud, con «Google Picker API» habilitada. Los pasos están en el README, sección «Google Drive».</p>' +
+      '<p><input id="dpKey" type="text" placeholder="AIza…" spellcheck="false" style="width:100%"></p>' +
+      '<div class="modal-actions"><button data-close="cancel">Cerrar</button><button class="primary" id="dpSaveKey">Guardar</button></div>', (box, close) => {
+      $('#dpSaveKey', box).addEventListener('click', () => { const v = $('#dpKey', box).value.trim(); if (!/^AIza[\w-]{20,}$/.test(v)) { U.toast('No parece una clave de API (empieza con AIza).'); return; } ls.set('tesela.drive.apiKey', v); close(true); U.toast('Clave guardada. Ya podés importar.'); });
+    });
   }
 
   /* ---------- Panel de Drive ---------- */
@@ -8170,13 +8305,14 @@ ${n.innerHTML}
         (S.project ? '<p>«' + escapeHTML(S.project.title || '') + '» está ' + (S.browser ? 'en este navegador' : S.memory ? 'en modo prueba' : 'en una carpeta de este equipo') + '. Podés copiarlo a Drive y seguir ahí; el original queda como está.</p>' : '') +
         '<div class="modal-actions">' + (connected ? '<button id="dpOff">Desconectar</button>' : '') + '<button data-close="cancel">Cerrar</button>' +
         (S.project && !S.memory ? '<button class="primary" id="dpCopy">Copiar a Drive</button>' : '') +
-        (!S.project ? '<button class="primary" id="dpNew">Proyecto nuevo en Drive</button>' : '') + '</div>';
+        (!S.project ? '<button id="dpImport">Importar un archivo de Drive</button><button class="primary" id="dpNew">Proyecto nuevo en Drive</button>' : '') + '</div>';
     }
     return U.openModal(body, (box, close) => {
       const on = (sel, fn) => { const b = $(sel, box); if (b) b.addEventListener('click', fn); };
       on('#dpSaveCid', () => { const v = $('#dpCid', box).value.trim(); if (!/\.apps\.googleusercontent\.com$/.test(v)) { U.toast('No parece un ID de cliente (termina en .apps.googleusercontent.com).'); return; } ls.set('tesela.drive.clientId', v); close(true); Auth.preload(); U.toast('ID guardado. Ya podés conectar.'); renderDriveSection(); });
       on('#dpCopy', () => { close(true); copyToDrive(); });
       on('#dpNew', () => { close(true); newDriveProject(); });
+      on('#dpImport', () => { close(true); importFromDrive(); });
       on('#dpPush', async () => { close(true); if (cur) { cur.failures = 0; await cur.push(); U.toast(cur.status === 'saved' ? 'Todo subido a Drive.' : 'Estado: ' + cur.status); } });
       on('#dpCheck', async () => { close(true); if (!cur) return; try { const c = await cur.checkNow(); if (!c) U.toast('Sin cambios desde otro equipo.'); } catch (e) { U.toast('No se pudo consultar Drive: ' + e.message); } });
       on('#dpConnect', () => { close(true); reconnect(); });
@@ -8199,6 +8335,7 @@ ${n.innerHTML}
     const list = [...map.values()].sort((a, b) => String(b.modified || '').localeCompare(String(a.modified || '')));
     h.hidden = !list.length && !remoteList;
     link.textContent = Auth.valid() ? 'Proyecto nuevo en Drive…' : 'Abrir mis proyectos de Google Drive…';
+    $('#btnDriveImport').hidden = !Auth.valid();
     grid.innerHTML = '';
     if (remoteList && !list.length) grid.innerHTML = '<div class="recent-empty">Todavía no hay proyectos de Tesela en tu Drive. Empezá uno nuevo o copiá uno abierto con el botón «Drive».</div>';
     list.forEach(m => {
@@ -8246,9 +8383,10 @@ ${n.innerHTML}
   U.hooks.start.push(() => (Auth.valid() ? loadRemoteList().catch(() => renderDriveSection()) : renderDriveSection()));
   $('#btnDriveStart').addEventListener('click', onStartLink);
   $('#btnDriveStart').addEventListener('pointerenter', () => Auth.preload());
+  $('#btnDriveImport').addEventListener('click', () => importFromDrive());
   $('#btnDrive').addEventListener('click', () => { if (cur && cur.status === 'auth') reconnect(); else openPanel(); });
 
-  EN.ui.drive = { Auth, api, mk, openDrive, newDriveProject, copyToDrive, exportDocs, openPanel, renderDriveSection, loadRemoteList, known, device, current: () => cur, checkNow: () => cur && cur.checkNow(), clientId };
+  EN.ui.drive = { Auth, api, mk, importFromDrive, pickDriveFile, apiKey, appId, openDrive, newDriveProject, copyToDrive, exportDocs, openPanel, renderDriveSection, loadRemoteList, known, device, current: () => cur, checkNow: () => cur && cur.checkNow(), clientId };
   if (!S.project) renderDriveSection();
 })();
 

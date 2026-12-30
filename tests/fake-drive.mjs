@@ -2,7 +2,7 @@
 // createFakeDrive() -> { fetch(url, init), handle(req,res) para node:http, files, state }
 export function createFakeDrive(opts = {}) {
   const files = new Map(); // id -> { id, name, mimeType, parents, appProperties, trashed, version, content(Buffer), createdTime, modifiedTime }
-  const state = { offline: false, expired: false, token: opts.token || 'tok', calls: 0, seq: 0, clock: Date.parse('2026-12-29T12:00:00Z'), fail500: 0 };
+  const state = { log: [], offline: false, expired: false, token: opts.token || 'tok', calls: 0, seq: 0, clock: Date.parse('2026-12-29T12:00:00Z'), fail500: 0 };
   const now = () => new Date(state.clock += 1000).toISOString();
   const newId = () => 'f' + (++state.seq).toString(36) + Math.random().toString(36).slice(2, 6);
   const bump = f => { f.version = String(++state.seq * 3); f.modifiedTime = now(); };
@@ -14,7 +14,8 @@ export function createFakeDrive(opts = {}) {
   const resp = (status, body, raw) => ({
     ok: status >= 200 && status < 300, status,
     async json() { return typeof body === 'string' ? JSON.parse(body) : body; },
-    async text() { return raw != null ? raw : body == null ? '' : typeof body === 'string' ? body : JSON.stringify(body); }
+    async text() { return raw != null ? (Buffer.isBuffer(raw) ? raw.toString('utf8') : raw) : body == null ? '' : typeof body === 'string' ? body : JSON.stringify(body); },
+    async arrayBuffer() { const b = Buffer.isBuffer(raw) ? raw : Buffer.from(raw != null ? raw : typeof body === 'string' ? body : JSON.stringify(body)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }
   });
   const err = (status, message) => resp(status, { error: { code: status, message } });
   function matches(f, q) {
@@ -64,9 +65,10 @@ export function createFakeDrive(opts = {}) {
     const u = new URL(url); const method = (init.method || 'GET').toUpperCase();
     const q = Object.fromEntries(u.searchParams);
     const upload = u.pathname.startsWith('/upload/');
-    const m = u.pathname.match(/\/drive\/v3\/files(?:\/([^/]+))?$/);
+    const m = u.pathname.match(/\/drive\/v3\/files(?:\/([^/]+))?(\/export)?$/);
     if (!m) return err(404, 'Not found');
     const id = m[1] ? decodeURIComponent(m[1]) : null;
+    state.log.push({ method, id, upload, path: u.pathname });
     const ctype = (init.headers && (init.headers['Content-Type'] || init.headers['content-type'])) || '';
     if (!id && method === 'GET') {
       const list = [...files.values()].filter(f => matches(f, q.q || '')).sort((a, b) => a.createdTime.localeCompare(b.createdTime));
@@ -84,8 +86,13 @@ export function createFakeDrive(opts = {}) {
     }
     const f = files.get(id);
     if (!f) return err(404, 'File not found: ' + id);
+    if (method === 'GET' && m[2]) {
+      if (!/google-apps\.document/.test(f.mimeType)) return err(403, 'Export only supports Docs Editors files.');
+      return resp(200, null, f.content || Buffer.alloc(0));
+    }
     if (method === 'GET') {
-      if (q.alt === 'media') { if (/google-apps/.test(f.mimeType)) return err(403, 'Only files with binary content can be downloaded'); return resp(200, null, (f.content || Buffer.alloc(0)).toString('utf8')); }
+      if (q.alt === 'media' && /google-apps/.test(f.mimeType)) return err(403, 'Only files with binary content can be downloaded');
+      if (q.alt === 'media') return resp(200, null, f.content || Buffer.alloc(0));
       return resp(200, pick(f, q.fields));
     }
     if (method === 'PATCH') {
@@ -103,9 +110,15 @@ export function createFakeDrive(opts = {}) {
     const chunks = []; for await (const c of req) chunks.push(c);
     const body = Buffer.concat(chunks);
     const r = await fetchFn('http://fake' + req.url, { method: req.method, headers: { Authorization: req.headers.authorization, 'Content-Type': req.headers['content-type'] }, body: body.length ? body : null }).catch(e => err(599, e.message));
-    res.writeHead(r.status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-    res.end(await r.text());
+    res.writeHead(r.status, { 'Content-Type': 'application/octet-stream', 'Access-Control-Allow-Origin': '*' });
+    res.end(Buffer.from(await r.arrayBuffer()));
   }
   const byPath = (folderId, path) => { let cur = folderId; for (const seg of path.split('/')) { const f = [...files.values()].find(x => !x.trashed && x.name === seg && (x.parents || []).includes(cur)); if (!f) return null; cur = f.id; } return files.get(cur); };
-  return { fetch: fetchFn, handle, files, state, byPath, text: f => f && f.content ? f.content.toString('utf8') : null };
+  // Archivo «del usuario» fuera de la carpeta de Tesela (lo crea otra app)
+  function addUserFile(name, mimeType, content, parent = 'root') {
+    const t = now();
+    const f = { id: newId(), name, mimeType, parents: [parent], appProperties: {}, trashed: false, version: '1', createdTime: t, modifiedTime: t, content: Buffer.isBuffer(content) ? content : Buffer.from(content), sourceType: null };
+    bump(f); files.set(f.id, f); return f;
+  }
+  return { addUserFile, fetch: fetchFn, handle, files, state, byPath, text: f => f && f.content ? f.content.toString('utf8') : null };
 }

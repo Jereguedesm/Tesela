@@ -6,6 +6,8 @@ import { createFakeDrive } from './fake-drive.mjs';
 const src = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
 vm.runInThisContext(src('core.js'));
 vm.runInThisContext(src('drive.js'));
+vm.runInThisContext(src('importer.js'));
+globalThis.ENLib = { strFromU8: u => Buffer.from(u).toString('utf8') };
 const EN = globalThis.EN;
 const { DriveApi, DriveSync, createProject } = EN.Drive;
 let pass = 0, fail = 0;
@@ -179,6 +181,57 @@ async function initialFiles(title) {
   const pap = [...fd.files.values()].filter(f => f.name === '.papelera' && !f.trashed && f.parents[0] === sa.folderId);
   eq(pap.length, 1, 'una sola carpeta .papelera');
   ok(api().calls === 0, 'contador de llamadas por instancia');
+
+
+  console.log('12. Importar un archivo ajeno: solo lectura, se trabaja sobre una copia');
+  const md = '# Uno\n\nHola, primer capítulo.\n\n# Dos\n\nChau, segundo.';
+  const orig = fd.addUserFile('Mi cuento.md', 'text/markdown', md);
+  const origV = orig.version, origName = orig.name, origParents = orig.parents.slice();
+  const logStart = fd.state.log.length;
+  const a12 = api();
+  const src12 = await a12.readSource(orig.id);
+  eq([src12.title, src12.name, Buffer.from(src12.bytes).toString('utf8')], ['Mi cuento', 'Mi cuento.md', md], 'lee el archivo tal cual');
+  ok(EN.Drive.isProtected(orig.id), 'queda marcado como protegido');
+  const items = EN.Importer.parseFile(src12.name, src12.bytes);
+  const chs = EN.Importer.segment(items, EN.Importer.defaultOptions(items));
+  const files12 = await EN.Importer.buildProjectFiles(src12.title, chs, 'es', { importedFrom: { id: orig.id, name: orig.name } });
+  const s12 = await createProject(a12, root.id, src12.title, files12, A.mk);
+  const pj12 = JSON.parse(fd.text(fd.byPath(s12.folderId, 'project.json')));
+  eq(pj12.chapters.map(c => c.title), ['Uno', 'Dos'], 'la copia tiene los dos capítulos');
+  eq(pj12.settings.importedFrom.id, orig.id, 'la copia recuerda de dónde vino');
+  ok(fd.files.get(s12.folderId).parents[0] === root.id, 'la copia vive en la carpeta de Tesela');
+  const blocks12 = pj12.chapters.flatMap(c => c.blocks).map(id => fd.text(fd.byPath(s12.folderId, pj12.blocks[id].file)));
+  eq(blocks12, ['Hola, primer capítulo.', 'Chau, segundo.'], 'el texto está en los bloques de la copia');
+  eq([...fd.files.values()].filter(f => f.name === 'bloques' && f.parents[0] === s12.folderId && !f.trashed).length, 1, 'subida en paralelo: una sola carpeta bloques');
+  await s12.writeText(pj12.blocks[pj12.chapters[0].blocks[0]].file, 'Hola, editado en Tesela.');
+  await s12.push();
+  eq(s12.status, 'saved', 'la copia se edita y sube normalmente');
+  const logBefore = fd.state.log.length;
+  let refused = 0;
+  for (const f of [() => a12.patch(orig.id, { name: 'pisado' }), () => a12.updateFile(orig.id, 'pisado', 'text/markdown'), () => a12.trash(orig.id), () => a12.updateDoc(orig.id, new Uint8Array([1]))]) {
+    try { await f(); } catch (e) { if (e.protected) refused++; }
+  }
+  eq(refused, 4, 'renombrar, escribir, borrar o actualizar el original: rechazado');
+  eq(fd.state.log.length, logBefore, 'ninguno de esos pedidos llegó a Drive');
+  const touched = fd.state.log.slice(logStart).filter(l => l.id === orig.id && l.method !== 'GET');
+  eq(touched.length, 0, 'sobre el original solo hubo lecturas');
+  eq([orig.version, orig.name, orig.parents, fd.text(orig), orig.trashed], [origV, origName, origParents, md, false], 'el original queda intacto (contenido, versión, nombre, carpeta)');
+
+  console.log('13. Importar un documento de Google y exportar sin tocarlo');
+  const gd = fd.addUserFile('Novela en Docs', EN.Drive.GDOC, Buffer.from([0x50, 0x4b, 3, 4, 9, 9]));
+  const gdV = gd.version;
+  const src13 = await api().readSource(gd.id);
+  eq([src13.kind, src13.name, src13.bytes[0], src13.bytes[1]], ['Google Docs', 'Novela en Docs.docx', 0x50, 0x4b], 'Doc exportado como .docx para leerlo');
+  ok(fd.state.log.some(l => l.id === gd.id && /\/export$/.test(l.path)), 'se usó la exportación de Drive (lectura)');
+  eq(await api().isTeselaExport(gd.id), false, 'un Doc importado nunca cuenta como exportación de Tesela');
+  const own = await api().createDoc('Exportado', root.id, bytes);
+  ok(!!(await api().isTeselaExport(own.id)), 'un Doc creado al exportar sí');
+  const other = fd.addUserFile('Doc ajeno', EN.Drive.GDOC, Buffer.from('x'));
+  eq(await api().isTeselaExport(other.id), false, 'un Doc ajeno (no importado) tampoco');
+  eq(gd.version, gdV, 'el Doc importado sigue en la misma versión');
+  const png = fd.addUserFile('foto.png', 'image/png', Buffer.from([1, 2, 3]));
+  let bad = null; try { await api().readSource(png.id); } catch (e) { bad = e; }
+  ok(bad && /no se puede importar/.test(bad.message), 'un tipo no soportado se rechaza con un mensaje claro');
 
   console.log('\n' + pass + ' pruebas OK, ' + fail + ' fallas · llamadas al Drive falso: ' + fd.state.calls);
   process.exit(fail ? 1 : 0);

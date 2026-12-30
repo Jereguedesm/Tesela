@@ -217,5 +217,29 @@
     throw new Error('Formato no reconocido: ' + name + '. Usá .docx, .md o .txt.');
   }
 
-  EN.Importer = { parseDocx, parseMarkdown, parseText, parseFile, segment, defaultOptions, headingLevels, segsToMd, SEP_RE };
+  /* Arma los archivos de un proyecto nuevo a partir de capítulos ya cortados (segment).
+   * Devuelve { ruta: texto } listo para guardar en cualquier almacenamiento. */
+  async function buildProjectFiles(title, chapters, lang, settings) {
+    const store = new EN.MemoryStore(title);
+    const p = await EN.Persist.init(store, title);
+    const first = p.chapters[0]; const firstId = first.blocks[0];
+    const texts = {};
+    chapters.forEach((c, ci) => {
+      const ch = ci === 0 ? first : EN.Model.addChapter(p, c.title);
+      if (ci === 0) ch.title = c.title;
+      c.blocks.forEach((b, bi) => {
+        const blk = ci === 0 && bi === 0 ? p.blocks[firstId] : EN.Model.addBlock(p, ch.id, null, {});
+        blk.title = b.title || ''; blk.lang = lang || 'es';
+        texts[blk.file] = b.md || '';
+      });
+    });
+    Object.assign(p.settings, settings || {});
+    for (const [f, t] of Object.entries(texts)) await store.writeText(f, t);
+    await store.writeText('project.json', EN.Model.serializeProject(p));
+    const out = {};
+    for (const k of await store.listAll()) out[k] = await store.readText(k);
+    return out;
+  }
+
+  EN.Importer = { buildProjectFiles, parseDocx, parseMarkdown, parseText, parseFile, segment, defaultOptions, headingLevels, segsToMd, SEP_RE };
 })(typeof window !== 'undefined' ? window : globalThis);
