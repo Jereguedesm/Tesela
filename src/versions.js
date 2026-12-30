@@ -64,8 +64,14 @@
   }
 
   /* ---------- Archivo de versiones ---------- */
+  // El índice y las versiones pueden venir de un .zip o de Drive: se validan todos los campos (v8.5).
+  const SAFE_VID = /^[A-Za-z0-9_-]{1,80}$/, SAFE_VFILE = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,118}\.json$/;
+  const str = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
   function entryFrom(v, file) {
-    return { id: v.id, scope: v.scope, target: v.target, created: v.created, label: v.label || '', kind: v.kind || 'manual', words: v.words || 0, title: v.title || '', hash: v.hash || '', file };
+    if (!v || typeof v !== 'object') return null;
+    const e = { id: str(v.id, 80), scope: v.scope, target: str(v.target, 80), created: str(v.created, 40), label: str(v.label, 200), kind: ['auto', 'manual', 'restore', 'replace'].includes(v.kind) ? v.kind : 'manual', words: Number.isFinite(+v.words) ? Math.max(0, Math.round(+v.words)) : 0, title: str(v.title, 300), hash: str(v.hash, 40), file: str(file, 120) };
+    if (!SAFE_VID.test(e.id) || !SCOPES.includes(e.scope) || !(e.scope === 'obra' ? e.target === 'obra' : SAFE_VID.test(e.target)) || !SAFE_VFILE.test(e.file) || e.file.includes('..') || e.file === 'indice.json' || isNaN(Date.parse(e.created))) return null;
+    return e;
   }
   class VersionStore {
     constructor(store) { this.store = store; this.index = { format: 'tesela-versiones', formatVersion: 1, entries: [] }; }
@@ -74,7 +80,7 @@
       if (raw != null) {
         try {
           const idx = EN.util.safeJSON(raw);
-          if (idx && Array.isArray(idx.entries)) { this.index = idx; return this; }
+          if (idx && Array.isArray(idx.entries)) { this.index = { format: 'tesela-versiones', formatVersion: 1, entries: idx.entries.map(e => entryFrom(e, e && e.file)).filter(Boolean) }; return this; }
         } catch (_) { /* se reconstruye */ }
       }
       await this.rebuild();
@@ -84,7 +90,7 @@
       const files = (await this.store.list(DIR)).filter(f => f.endsWith('.json') && f !== 'indice.json');
       const entries = [];
       for (const f of files) {
-        try { const v = EN.util.safeJSON(await this.store.readText(DIR + '/' + f)); if (v && SCOPES.includes(v.scope)) entries.push(entryFrom(v, f)); } catch (_) {}
+        try { const v = EN.util.safeJSON(await this.store.readText(DIR + '/' + f)); const e = entryFrom(v, f); if (e) entries.push(e); } catch (_) {}
       }
       this.index = { format: 'tesela-versiones', formatVersion: 1, entries };
       if (files.length) await this.save();
@@ -100,11 +106,13 @@
       const v = Object.assign({ format: 'tesela-version', formatVersion: 1, id, created: nowISO() }, snap);
       await this.store.writeText(DIR + '/' + file, JSON.stringify(v));
       const e = entryFrom(v, file);
+      if (!e) throw new Error('Versión inválida');
       this.index.entries.push(e);
       await this.save();
       return e;
     }
     async read(entry) {
+      if (!entry || !SAFE_VFILE.test(entry.file || '') || entry.file.includes('..')) throw new Error('Archivo de versión inválido.');
       const raw = await this.store.readText(DIR + '/' + entry.file);
       if (raw == null) throw new Error('Falta el archivo de la versión (' + entry.file + ').');
       return EN.util.safeJSON(raw);

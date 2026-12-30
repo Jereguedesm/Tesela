@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tesela">
 <title>Tesela</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zn2u8/cuoAu3d38bgY6IA37Hg2MgGJRV7thSqRxvEjw=' 'sha256-AsJMutaiYkjlOATaHnhhx3/45Gq51qLuNekHCHC6CEs=' 'sha256-aXyCQ3OZpS7+cunymskwEx7b0/bP/vIiiIZ7HQTsaIU=' 'sha256-JDtg4cF8p+AEabaui6NmRZntovRESv1+H9ordkmLdwU=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com https://ssl.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://content.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com https://content.googleapis.com; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zn2u8/cuoAu3d38bgY6IA37Hg2MgGJRV7thSqRxvEjw=' 'sha256-AsJMutaiYkjlOATaHnhhx3/45Gq51qLuNekHCHC6CEs=' 'sha256-1n0q2sZqZLEzHceXcRSy7Kzi3I9xk9JN1N/XYPmowvI=' 'sha256-RCYEjL6Zbg3VDsQads1mKe5vyhxu73VonyJZ8uwi9B0=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com https://ssl.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://content.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com https://content.googleapis.com; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%273%27 y=%273%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27/%3E%3Crect x=%2717%27 y=%273%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.55%27/%3E%3Crect x=%273%27 y=%2717%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.75%27/%3E%3Crect x=%2717%27 y=%2717%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.35%27/%3E%3C/svg%3E">
 <style>
@@ -767,7 +767,7 @@ button.primary.danger:hover { background: #9c2019; border-color: #9c2019; filter
     <div class="brand-text">
       <div class="brand-row"><svg class="logo big" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".75"/><rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".35"/></svg><h1>Tesela</h1></div>
       <p class="tagline">Escribí en bloques y ordenalos arrastrando.</p>
-      <p class="brand-meta">Editor de textos y proyectos de escritura · versión 8.5 · funciona sin internet</p>
+      <p class="brand-meta">Editor de textos y proyectos de escritura · versión 8.5.1 · funciona sin internet</p>
     </div>
   </section>
   <section class="start-main">
@@ -1210,7 +1210,7 @@ ${n.innerHTML}
   function escapeHTML(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-  function fmtNum(n) { return n.toLocaleString('es-AR'); }
+  function fmtNum(n) { n = +n; return (Number.isFinite(n) ? n : 0).toLocaleString('es-AR'); } // siempre número: nunca deja pasar texto al HTML
   /* Descomprimir .zip/.docx/.epub con límites (contra archivos «bomba»): tamaño de entrada,
    * cantidad de archivos y tamaño descomprimido (por archivo y total). */
   const ZIP_LIMITS = { input: 64 * 1024 * 1024, entries: 20000, file: 64 * 1024 * 1024, total: 128 * 1024 * 1024 };
@@ -1926,8 +1926,14 @@ ${n.innerHTML}
   }
 
   /* ---------- Archivo de versiones ---------- */
+  // El índice y las versiones pueden venir de un .zip o de Drive: se validan todos los campos (v8.5).
+  const SAFE_VID = /^[A-Za-z0-9_-]{1,80}$/, SAFE_VFILE = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,118}\.json$/;
+  const str = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
   function entryFrom(v, file) {
-    return { id: v.id, scope: v.scope, target: v.target, created: v.created, label: v.label || '', kind: v.kind || 'manual', words: v.words || 0, title: v.title || '', hash: v.hash || '', file };
+    if (!v || typeof v !== 'object') return null;
+    const e = { id: str(v.id, 80), scope: v.scope, target: str(v.target, 80), created: str(v.created, 40), label: str(v.label, 200), kind: ['auto', 'manual', 'restore', 'replace'].includes(v.kind) ? v.kind : 'manual', words: Number.isFinite(+v.words) ? Math.max(0, Math.round(+v.words)) : 0, title: str(v.title, 300), hash: str(v.hash, 40), file: str(file, 120) };
+    if (!SAFE_VID.test(e.id) || !SCOPES.includes(e.scope) || !(e.scope === 'obra' ? e.target === 'obra' : SAFE_VID.test(e.target)) || !SAFE_VFILE.test(e.file) || e.file.includes('..') || e.file === 'indice.json' || isNaN(Date.parse(e.created))) return null;
+    return e;
   }
   class VersionStore {
     constructor(store) { this.store = store; this.index = { format: 'tesela-versiones', formatVersion: 1, entries: [] }; }
@@ -1936,7 +1942,7 @@ ${n.innerHTML}
       if (raw != null) {
         try {
           const idx = EN.util.safeJSON(raw);
-          if (idx && Array.isArray(idx.entries)) { this.index = idx; return this; }
+          if (idx && Array.isArray(idx.entries)) { this.index = { format: 'tesela-versiones', formatVersion: 1, entries: idx.entries.map(e => entryFrom(e, e && e.file)).filter(Boolean) }; return this; }
         } catch (_) { /* se reconstruye */ }
       }
       await this.rebuild();
@@ -1946,7 +1952,7 @@ ${n.innerHTML}
       const files = (await this.store.list(DIR)).filter(f => f.endsWith('.json') && f !== 'indice.json');
       const entries = [];
       for (const f of files) {
-        try { const v = EN.util.safeJSON(await this.store.readText(DIR + '/' + f)); if (v && SCOPES.includes(v.scope)) entries.push(entryFrom(v, f)); } catch (_) {}
+        try { const v = EN.util.safeJSON(await this.store.readText(DIR + '/' + f)); const e = entryFrom(v, f); if (e) entries.push(e); } catch (_) {}
       }
       this.index = { format: 'tesela-versiones', formatVersion: 1, entries };
       if (files.length) await this.save();
@@ -1962,11 +1968,13 @@ ${n.innerHTML}
       const v = Object.assign({ format: 'tesela-version', formatVersion: 1, id, created: nowISO() }, snap);
       await this.store.writeText(DIR + '/' + file, JSON.stringify(v));
       const e = entryFrom(v, file);
+      if (!e) throw new Error('Versión inválida');
       this.index.entries.push(e);
       await this.save();
       return e;
     }
     async read(entry) {
+      if (!entry || !SAFE_VFILE.test(entry.file || '') || entry.file.includes('..')) throw new Error('Archivo de versión inválido.');
       const raw = await this.store.readText(DIR + '/' + entry.file);
       if (raw == null) throw new Error('Falta el archivo de la versión (' + entry.file + ').');
       return EN.util.safeJSON(raw);
@@ -5165,7 +5173,7 @@ ${n.innerHTML}
         const now = currentWords(scope, target);
         list.innerHTML = items.length ? items.map(e => {
           const d = now - e.words;
-          return '<li data-id="' + e.id + '" class="' + (selected && selected.id === e.id ? 'on' : '') + (e.kind !== 'manual' ? ' auto' : '') + '">' +
+          return '<li data-id="' + escapeHTML(e.id) + '" class="' + (selected && selected.id === e.id ? 'on' : '') + (e.kind !== 'manual' ? ' auto' : '') + '">' +
             '<div class="vp-it-title">' + escapeHTML(kindLabel(e)) + '</div>' +
             '<div class="vp-it-meta">' + fmtDate(e.created) + ' · ' + U.plural(e.words, 'palabra', 'palabras') + (d ? ' <span class="' + (d > 0 ? 'up' : 'down') + '">(' + (d > 0 ? '+' : '−') + fmtNum(Math.abs(d)) + ' desde entonces)</span>' : '') + '</div></li>';
         }).join('') : '<li class="vp-empty">Todavía no hay versiones de ' + escapeHTML(scopeName(scope, target).toLowerCase()) + '. Guardá una con el botón de arriba.</li>';

@@ -38,7 +38,7 @@
   function escapeHTML(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-  function fmtNum(n) { return n.toLocaleString('es-AR'); }
+  function fmtNum(n) { n = +n; return (Number.isFinite(n) ? n : 0).toLocaleString('es-AR'); } // siempre número: nunca deja pasar texto al HTML
   /* Descomprimir .zip/.docx/.epub con límites (contra archivos «bomba»): tamaño de entrada,
    * cantidad de archivos y tamaño descomprimido (por archivo y total). */
   const ZIP_LIMITS = { input: 64 * 1024 * 1024, entries: 20000, file: 64 * 1024 * 1024, total: 128 * 1024 * 1024 };

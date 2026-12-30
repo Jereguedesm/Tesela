@@ -157,7 +157,7 @@
         const now = currentWords(scope, target);
         list.innerHTML = items.length ? items.map(e => {
           const d = now - e.words;
-          return '<li data-id="' + e.id + '" class="' + (selected && selected.id === e.id ? 'on' : '') + (e.kind !== 'manual' ? ' auto' : '') + '">' +
+          return '<li data-id="' + escapeHTML(e.id) + '" class="' + (selected && selected.id === e.id ? 'on' : '') + (e.kind !== 'manual' ? ' auto' : '') + '">' +
             '<div class="vp-it-title">' + escapeHTML(kindLabel(e)) + '</div>' +
             '<div class="vp-it-meta">' + fmtDate(e.created) + ' · ' + U.plural(e.words, 'palabra', 'palabras') + (d ? ' <span class="' + (d > 0 ? 'up' : 'down') + '">(' + (d > 0 ? '+' : '−') + fmtNum(Math.abs(d)) + ' desde entonces)</span>' : '') + '</div></li>';
         }).join('') : '<li class="vp-empty">Todavía no hay versiones de ' + escapeHTML(scopeName(scope, target).toLowerCase()) + '. Guardá una con el botón de arriba.</li>';

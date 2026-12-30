@@ -36,13 +36,18 @@ Abrí un *issue* en el repositorio sin incluir datos personales ni claves. Si el
 | Info | Dependencias embebidas (TipTap 3.35, tiptap-markdown 0.9, markdown-it 14, fflate 0.8, d3-force 3, SortableJS 1.15.7): `npm audit` sin vulnerabilidades conocidas. | Sin hallazgos. |
 | Info | Service worker: solo cachea pedidos GET del mismo sitio; el HTML va primero a la red. | Sin hallazgos. |
 
-## Segunda tirada (30/12/2026, v8.5)
+## Segunda tirada (30/12/2026, v8.5 y v8.5.1)
 
 | Gravedad | Hallazgo | Estado |
 |---|---|---|
 | Media | Expresión de enlaces `[[ ]]` cuadrática: un texto armado de 280.000 caracteres (corchetes escapados) trababa la app 5 s, y crecía al cuadrado. | Corregido: largo de nombre acotado (300). Ahora 0,4 s en 320.000 caracteres hostiles, lineal. |
 | Baja | JSON de proyectos, versiones y preferencias sin filtro de `__proto__`/`constructor`. No se encontró contaminación explotable, pero dependía de cómo se usara cada objeto. | Corregido: `safeJSON` en todos los puntos de lectura; ids reservados se renombran. |
 | Baja | DOCX con `DOCTYPE`/`ENTITY` (bomba de entidades). El navegador ya limita la expansión, pero no hay motivo para aceptarlo. | Corregido: se rechaza en 0 ms. |
+| Media | Historial de versiones (`.versiones/indice.json`, que puede venir en un .zip o de Drive) sin validar: su `id` y su cantidad de palabras entraban al HTML del panel de versiones sin escapar (inyección de HTML; el script lo frenaba la CSP), y su ruta de archivo no se revisaba. Probado con un ataque real. | Corregido en v8.5.1: cada entrada se valida al leer (id, ruta, fecha, tipo, número), se escapa al mostrar y `fmtNum` solo acepta números. |
+| Info | HTML mutante (mXSS) y políglotas al pegar, como texto de bloque y en la vista compilada (10 cargas conocidas): no corre nada ni queda nada activo. Al pegar HTML, el navegador informa como violación de la CSP cada atributo `on*` o `<base>` que el editor lee en su documento aparte; son intentos bloqueados, no ejecuciones. | Sin hallazgos. Probado en `tests/security.mjs`. |
+| Info | Sitio publicado: el `tesela.html` de la rama `gh-pages` es el mismo archivo probado (mismo blob de git) y muestra «versión 8.5». | Verificado. |
+| Baja | La página de entrada `index.html` (solo redirige) no tenía CSP. | Corregido: CSP propia con hash de su único script. |
+| Info | Integridad de la caché del service worker: no se agregó. Contra un sitio del mismo origen no sirve, porque ese sitio puede reescribir la caché y el service worker; la defensa real es la dirección propia. | Abierto, ver abajo. |
 | Info | Token de Google: sigue solo en memoria; el equipo recuerda únicamente el correo de la cuenta, que se borra al desconectar. | Probado en `tests/drive-chrome.mjs`. |
 
 ## Abierto y recomendaciones

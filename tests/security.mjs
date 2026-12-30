@@ -268,6 +268,108 @@ try {
   ok(h.docx.err && /DOCTYPE/.test(h.docx.err) && h.docx.ms < 500, 'DOCX con bomba de entidades: rechazado en ' + Math.round(h.docx.ms) + ' ms');
   ok(h.redos.every(ms => ms < 1500), 'enlaces [[ ]] y conteo de palabras con textos hostiles: ' + h.redos.join(', ') + ' ms');
 
+  console.log('10. Historial de versiones hostil (.versiones dentro de un .zip o de Drive)');
+  await p.evaluate(() => { window.__pwned = []; });
+  const vx = await p.evaluate(async () => {
+    const x = s => '"><img src=x onerror="(window.__pwned=window.__pwned||[]).push(\'' + s + '\')"><a id="inj_' + s + '" href="https://evil.example">';
+    const m = new EN.MemoryStore('vh');
+    const pid = 'c1', bid = 'b1';
+    await m.writeText('project.json', JSON.stringify({ title: 'vh', chapters: [{ id: pid, title: 'Cap', blocks: [bid] }], blocks: { [bid]: { file: 'bloques/b1.md', title: 'B' } } }));
+    await m.writeText('bloques/b1.md', 'texto');
+    const hostileProject = { title: x('ptitle'), chapters: [{ id: x('chid'), title: x('chtitle'), blocks: [x('bid')] }], blocks: { [x('bid')]: { title: x('btitle'), lang: x('lang'), status: x('status') } } };
+    await m.writeText('.versiones/v1.json', JSON.stringify({ id: 'v1', scope: 'obra', target: 'obra', created: '2026-01-01T00:00:00Z', words: 1, title: 't', project: hostileProject, texts: { [x('bid')]: 'hola ' + x('text') } }));
+    await m.writeText('.versiones/indice.json', JSON.stringify({ format: 'tesela-versiones', entries: [
+      { id: x('id'), scope: 'obra', target: 'obra', created: x('created'), label: x('label'), kind: x('kind'), words: x('words'), title: x('title'), file: 'v1.json' },
+      { id: 'v2', scope: 'obra', target: 'obra', created: '2026-01-02T00:00:00Z', words: 1, title: 'leer otro', file: '../project.json' },
+      { id: 'v3', scope: x('scope'), target: x('target'), created: '2026-01-02T00:00:00Z', words: 1, file: 'v1.json' }
+    ] }));
+    await EN.app.openStore(m, {});
+    EN.ui.openVersions('obra', 'obra');
+    await new Promise(r => setTimeout(r, 300));
+    const items = [...document.querySelectorAll('#modal li[data-id]')];
+    const res = { items: items.length, files: [] };
+    for (const li of items) { li.click(); await new Promise(r => setTimeout(r, 300)); const b = document.querySelector('#modal .seg button[data-m="comparar"]'); if (b) { b.click(); await new Promise(r => setTimeout(r, 200)); } }
+    res.injected = [...document.querySelectorAll('[id^="inj_"], #modal img[src="x"]')].map(e => e.id || e.tagName);
+    document.querySelector('#modal [data-close]') && document.querySelector('#modal [data-close]').click();
+    await EN.app.closeProject();
+    return res;
+  });
+  ok(!(await p.evaluate(() => (window.__pwned || []).length)), 'versiones hostiles: ningún script corre');
+  ok(vx.injected.length === 0, 'versiones hostiles: no se inyecta HTML (' + vx.injected.join(', ') + ')');
+
+  console.log('11. HTML mutante (mXSS) y políglotas: pegado real, texto de bloque y vista compilada');
+  const PAY = [
+    '<noscript><p title="</noscript><img src=x onerror=window.__pwned.push(1)>">',
+    '<svg><style><img src=x onerror=window.__pwned.push(2)></style></svg>',
+    '<math><mtext><table><mglyph><style><img src=x onerror=window.__pwned.push(3)>',
+    '<form><math><mtext></form><form><mglyph><style></math><img src onerror=window.__pwned.push(4)>',
+    '<a href="jav&#x09;ascript:window.__pwned.push(5)">t</a><a href=" javascript:window.__pwned.push(6)">u</a><a href="JaVaScRiPt&colon;window.__pwned.push(7)">v</a>',
+    '<iframe srcdoc="<script>parent.__pwned.push(8)</script>"></iframe><object data="javascript:window.__pwned.push(9)"></object><embed src="javascript:1">',
+    '<details open ontoggle=window.__pwned.push(10)><summary>x</summary></details><video><source onerror=window.__pwned.push(11)></video>',
+    '<template><img src=x onerror=window.__pwned.push(12)></template><base href="https://evil.example/"><meta http-equiv="refresh" content="0;url=https://evil.example">',
+    'jaVasCript:/*-/*`/*\\`/*\'/*"/**/(/* */oNcliCk=window.__pwned.push(13) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=window.__pwned.push(14)//>\\x3e',
+    '[x](<javascript:window.__pwned.push(15)>) [y](java\nscript:alert(1)) ![z](x" onerror="window.__pwned.push(16)) [[<img src=x onerror=window.__pwned.push(17)>|<b>a</b>]]'
+  ];
+  await p.evaluate(() => { window.__pwned = []; });
+  const cspBefore = csp.length;
+  const mx = await p.evaluate(async (PAY) => {
+    const S = EN.app.S;
+    if (!S.project) await EN.app.openDemo();
+    const bid = S.project.chapters[0].blocks[0];
+    EN.app.selectBlock(bid);
+    const pm = document.querySelector('.ProseMirror');
+    const res = { active: 0, badHref: 0 };
+    window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(window.__stage + ' ' + e.violatedDirective + ' ' + (e.sample || '')));
+    for (const [i, h] of PAY.entries()) {
+      window.__stage = 'pegado ' + i;
+      // pegado real: evento de portapapeles con HTML y con texto
+      S.editor.commands.focus('end');
+      for (const [type, data] of [['text/html', h], ['text/plain', h]]) {
+        window.__stage = 'pegado ' + i + ' ' + type;
+        const dt = new DataTransfer(); dt.setData(type, data);
+        pm.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+        await new Promise(r => setTimeout(r, 50));
+      }
+      // como texto guardado del bloque (lo que traería un .zip o Drive)
+      await new Promise(r => setTimeout(r, 50));
+      S.texts.set(bid, h + '\n\n' + (S.texts.get(bid) || ''));
+    }
+    window.__stage = 'vistas';
+    EN.app.syncEditorNow(); await EN.app.flushAll();
+    EN.app.selectBlock(bid);
+    EN.app.setView('compiled'); await new Promise(r => setTimeout(r, 300));
+    const roots = [document.querySelector('.ProseMirror'), document.querySelector('#compiled')].filter(Boolean);
+    for (const r of roots) {
+      res.active += r.querySelectorAll('img[onerror], [onerror], [onload], [onclick], [ontoggle], script, iframe, object, embed, base, meta, svg, math, template, form, noscript, style').length;
+      res.badHref += [...r.querySelectorAll('a[href], img[src]')].filter(a => /^\s*(javascript|data|vbscript)/i.test((a.getAttribute('href') || a.getAttribute('src') || '').replace(/[\s\u0000-\u001f]/g, ''))).length;
+    }
+    res.base = document.baseURI; await new Promise(r => setTimeout(r, 300)); res.csp = window.__csp;
+    EN.app.setView('blocks');
+    return res;
+  }, PAY);
+  await sleep(500);
+  ok(!(await p.evaluate(() => window.__pwned.length)), 'mXSS y políglotas: ningún script corre (' + (await p.evaluate(() => window.__pwned.join())) + ')');
+  ok(mx.active === 0, 'sin elementos ni atributos activos en editor y vista compilada (' + mx.active + ')');
+  ok(mx.badHref === 0, 'sin enlaces ni imágenes javascript:/data: (' + mx.badHref + ')');
+  ok(mx.base.startsWith(base), 'ningún <base> cambió la dirección de la página');
+  // Al pegar HTML, ProseMirror lo lee en un documento aparte y sin scripts; el navegador igual
+  // revisa la CSP al leer cada atributo on* o <base> y lo informa. Se exige que sean solo esos
+  // intentos bloqueados, y solo al pegar HTML (nunca al mostrar texto guardado).
+  ok(mx.csp.every(v => /text\/html (script-src-attr|base-uri)/.test(v)), 'la CSP solo frenó atributos on* y <base> al leer el HTML pegado (' + mx.csp.length + ' intentos)');
+  csp.splice(cspBefore);
+
+  console.log('12. Página de entrada (index.html)');
+  {
+    const qctx = await browser.createBrowserContext(); const q = await qctx.newPage(); const v = [];
+    q.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) v.push(m.text()); });
+    await q.goto(base + 'index.html?x=1#h').catch(() => {}); await sleep(1200);
+    ok(/tesela\.html\?x=1#h$/.test(q.url()), 'la raíz redirige a tesela.html conservando ?… y #… (' + q.url().replace(base, '') + ')');
+    const meta = await fetch(base + 'index.html').then(r => r.text());
+    ok(/http-equiv="Content-Security-Policy"[^>]*default-src 'none'/.test(meta), 'index.html con CSP propia');
+    ok(!v.length, 'sin violaciones de CSP en la redirección: ' + v.join(' | ').slice(0, 200));
+    await qctx.close();
+  }
+
   ok(!errors.length, 'sin errores de página: ' + errors.join(' | ').slice(0, 300));
   ok(!csp.length, 'sin violaciones de CSP en el uso normal: ' + csp.join(' | ').slice(0, 300));
 } finally { await browser.close(); app.close(); drive.close(); }
