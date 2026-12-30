@@ -251,9 +251,9 @@ async function confirmNextModal() { await sleep(5); const okBtn = d.querySelecto
     ok(d.querySelectorAll('#startMosaic rect').length > 100, 'mosaico de teselas en el panel de marca');
     eq(d.querySelector('.start-brand-panel h1').textContent, 'Tesela', 'nombre Tesela');
     eq(d.title, 'Tesela', 'título de la ventana');
-    eq(d.querySelectorAll('#startTheme button').length, 4, 'cuatro hojas elegibles desde el inicio');
-    d.querySelector('#startTheme button[data-theme="sepia"]').click();
-    eq(d.documentElement.dataset.theme, 'sepia', 'cambiar hoja desde el inicio');
+    ok(!d.querySelector('#startTheme'), 'el color de hoja no está en el inicio (se elige en el editor)');
+    eq(d.querySelectorAll('.start-actions .sa-group').length, 2, 'acciones agrupadas: en este equipo y Google Drive');
+    ok(d.querySelector('#btnNew').classList.contains('primary'), '«Empezar un proyecto nuevo…» es la acción principal');
     ok(d.querySelector('.start-help') && !d.querySelector('.start-help').open, 'nota técnica plegada');
   }
 

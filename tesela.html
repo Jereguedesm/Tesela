@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tesela">
 <title>Tesela</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zn2u8/cuoAu3d38bgY6IA37Hg2MgGJRV7thSqRxvEjw=' 'sha256-AsJMutaiYkjlOATaHnhhx3/45Gq51qLuNekHCHC6CEs=' 'sha256-aUJ4TookiFWpkYfJ5kkgbQHT6fzkX5K0KEVTUc3CzXc=' 'sha256-KKwlOYYaPo+DnQ5mfCikMX46qH1SvSygF2xeiimDk80=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com https://ssl.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://content.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com https://content.googleapis.com; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zn2u8/cuoAu3d38bgY6IA37Hg2MgGJRV7thSqRxvEjw=' 'sha256-AsJMutaiYkjlOATaHnhhx3/45Gq51qLuNekHCHC6CEs=' 'sha256-aUJ4TookiFWpkYfJ5kkgbQHT6fzkX5K0KEVTUc3CzXc=' 'sha256-ts6Gc7mjqqJxHPCi22teUbG5uIw4897hF3bk6f11nVY=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com https://ssl.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://content.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com https://content.googleapis.com; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%273%27 y=%273%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27/%3E%3Crect x=%2717%27 y=%273%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.55%27/%3E%3Crect x=%273%27 y=%2717%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.75%27/%3E%3Crect x=%2717%27 y=%2717%27 width=%2712%27 height=%2712%27 rx=%272.5%27 fill=%27%2356577E%27 opacity=%27.35%27/%3E%3C/svg%3E">
 <style>
@@ -715,6 +715,44 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
 .modal-actions a.btn.primary { background: var(--brand, #56577E); border-color: var(--brand, #56577E); color: #fff; }
 .drive-card .rc-tiles svg { color: var(--brand, #56577E); }
 
+/* ---------- v8.4: pantalla de inicio ---------- */
+.start-inner { max-width: 720px; }
+.start-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0 0 30px; }
+.sa-group { border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 12px; background: var(--sheet); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sa-cap { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); margin: 0 2px 2px; }
+.sa-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: 600 14px/1.3 var(--ui-font); text-align: left; cursor: pointer; white-space: normal; overflow-wrap: anywhere; transition: border-color .12s, background .12s; }
+.sa-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.sa-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sa-btn.primary { background: #56577E; border-color: #56577E; color: #fff; }
+.sa-btn.primary:hover { background: #4a4b6e; border-color: #4a4b6e; }
+.sa-btn[hidden] { display: none; }
+.sa-btn::before { content: ""; flex: none; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; opacity: .9; }
+.sa-note { margin: 2px 2px 0; font-size: 12px; line-height: 1.45; color: var(--ink-muted); }
+.start-foot { align-items: center; }
+.link-btn.quiet { color: var(--ink-muted); font-weight: 500; font-size: 13px; }
+.link-btn.quiet:hover { color: var(--accent); }
+@media (max-width: 760px) {
+  .start-actions { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 24px; }
+  .sa-btn { min-height: 46px; font-size: 15px; }
+}
+.sa-btn[data-ic="plus"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%205v14M5%2012h14%22%2F%3E%3C%2Fsvg%3E"); }
+.sa-btn[data-ic="folder"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207a2%202%200%200%201%202-2h4l2%202h8a2%202%200%200%201%202%202v8a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2z%22%2F%3E%3C%2Fsvg%3E"); }
+.sa-btn[data-ic="zip"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%203h9l4%204v14H6z%22%2F%3E%3Cpath%20d%3D%22M14%203v5h5M11%209h1M11%2012h1M11%2015h1%22%2F%3E%3C%2Fsvg%3E"); }
+.sa-btn[data-ic="cloud"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10.5a4%204%200%200%200%20.5-7.97A6%206%200%200%200%206.34%209.1%204.5%204.5%200%200%200%207%2018z%22%2F%3E%3C%2Fsvg%3E"); }
+.sa-btn[data-ic="copy"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%2212%22%20height%3D%2212%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M16%208V6a2%202%200%200%200-2-2H6a2%202%200%200%200-2%202v8a2%202%200%200%200%202%202h2%22%2F%3E%3C%2Fsvg%3E"); }
+.project-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.project-list > .recent-grid { display: contents; }
+.start-h { margin-top: 0; }
+#recentEmpty { margin-top: 0; }
+.recent-card .rc-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.recent-card.where-folder .rc-meta::before, .recent-card.where-browser .rc-meta::before, .recent-card.where-drive .rc-meta::before { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.recent-card.where-folder .rc-meta::before { content: "Carpeta"; }
+.recent-card.where-browser .rc-meta::before { content: "Navegador"; }
+.recent-card.where-drive .rc-meta::before { content: "Drive"; }
+@media (min-width: 761px) and (max-width: 1280px) { #start { grid-template-columns: minmax(240px, 28%) 1fr; } .start-main { padding-left: 28px; padding-right: 28px; } }
+.recent-card .rc-meta { display: block; }
+.recent-card.where-folder .rc-meta::before, .recent-card.where-browser .rc-meta::before, .recent-card.where-drive .rc-meta::before { display: table; margin: 1px 0 4px; }
+
 </style>
 </head>
 <body>
@@ -726,7 +764,7 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
     <div class="brand-text">
       <div class="brand-row"><svg class="logo big" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".75"/><rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".35"/></svg><h1>Tesela</h1></div>
       <p class="tagline">Escribí en bloques y ordenalos arrastrando.</p>
-      <p class="brand-meta">Editor de textos y proyectos de escritura · versión 8.3 · funciona sin internet</p>
+      <p class="brand-meta">Editor de textos y proyectos de escritura · versión 8.4 · funciona sin internet</p>
     </div>
   </section>
   <section class="start-main">
@@ -735,21 +773,27 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
         Este navegador no deja abrir carpetas del disco, así que tus proyectos se guardan <b>dentro del navegador</b>.
         Para pasarlos a la PC o a otro equipo, exportalos como .zip (Exportar → Proyecto completo) y abrilos allá con «Importar un proyecto (.zip)».
       </div>
-      <h2 class="start-h">Tus proyectos</h2>
-      <div id="recentGrid" class="recent-grid"></div>
-      <div id="recentEmpty" class="recent-empty" hidden>Todavía no abriste ningún proyecto desde acá. Elegí su carpeta, o una carpeta vacía para empezar uno nuevo.</div>
-      <h2 class="start-h" id="browserH" hidden>En este navegador</h2>
-      <div id="browserGrid" class="recent-grid"></div>
-      <h2 class="start-h" id="driveH" hidden>En Google Drive</h2>
-      <div id="driveGrid" class="recent-grid"></div>
-      <div class="start-links">
-        <button id="btnOpen" class="link-btn">Abrir una carpeta…</button>
-        <button id="btnNew" class="link-btn">Empezar un proyecto nuevo…</button>
-        <button id="btnImportZip" class="link-btn">Importar un proyecto (.zip)…</button>
-        <button id="btnDriveStart" class="link-btn">Abrir mis proyectos de Google Drive…</button>
-        <button id="btnDriveImport" class="link-btn" hidden title="Tesela hace una copia en su carpeta y trabaja sobre ella; el archivo original no se toca">Importar un archivo de Drive (como copia)…</button>
-        <button id="btnDemo" class="link-btn">Probar sin guardar</button>
+      <div class="start-actions">
+        <div class="sa-group">
+          <div class="sa-cap">En este equipo</div>
+          <button id="btnNew" class="sa-btn primary" data-ic="plus" title="En la PC pide una carpeta vacía; en el celular se guarda en el navegador">Empezar un proyecto nuevo…</button>
+          <button id="btnOpen" class="sa-btn" data-ic="folder" title="Abrir la carpeta de un proyecto que ya existe">Abrir una carpeta…</button>
+          <button id="btnImportZip" class="sa-btn" data-ic="zip" title="Abrir un proyecto exportado desde otro equipo">Importar un proyecto (.zip)…</button>
+        </div>
+        <div class="sa-group">
+          <div class="sa-cap">Google Drive</div>
+          <button id="btnDriveStart" class="sa-btn" data-ic="cloud" title="Tus proyectos guardados en Drive, desde cualquier equipo">Conectar con Google Drive…</button>
+          <button id="btnDriveImport" class="sa-btn" data-ic="copy" hidden title="Tesela hace una copia en su carpeta y trabaja sobre ella; el archivo original no se toca">Importar de Drive (como copia)…</button>
+          <p class="sa-note" id="driveNote">Solo ve lo que crea Tesela. Funciona sin conexión y sube cuando vuelve.</p>
+        </div>
       </div>
+      <h2 class="start-h" id="projectsH">Tus proyectos</h2>
+      <div class="project-list" id="projectList">
+        <div id="recentGrid" class="recent-grid"></div>
+        <div id="browserGrid" class="recent-grid"></div>
+        <div id="driveGrid" class="recent-grid"></div>
+      </div>
+      <div id="recentEmpty" class="recent-empty" hidden>Todavía no hay proyectos. Empezá uno nuevo, abrí la carpeta de uno que ya tengas o conectá Google Drive.</div>
       <div id="startError"></div>
       <div class="start-foot">
         <details class="start-help">
@@ -759,7 +803,7 @@ body.focus-mode #editorScroller { scrollbar-width: none; }
           <p>En Google Drive (opcional), el proyecto va a una carpeta de tu Drive, «Tesela (proyectos)», con el mismo formato. Tesela guarda primero en el equipo y sube los cambios unos segundos después, así que funciona sin conexión; desde otro equipo lo abrís entrando a Tesela con la misma cuenta. Si dos equipos guardan el mismo proyecto, Tesela avisa antes de pisar nada.</p>
           <p>En el celular (y en navegadores sin acceso a carpetas), el proyecto se guarda dentro del navegador con el mismo formato. «Exportar → Proyecto completo (.zip)» lo saca en un archivo, y «Importar un proyecto (.zip)» lo abre en otro equipo, en una carpeta o en el navegador.</p>
         </details>
-        <div class="start-theme" id="startTheme" aria-label="Hoja"></div>
+        <button id="btnDemo" class="link-btn quiet" title="Un proyecto de ejemplo que se borra al cerrar la pestaña">Probar sin guardar</button>
       </div>
     </div>
   </section>
@@ -4550,12 +4594,11 @@ ${n.innerHTML}
     const grid = $('#recentGrid');
     grid.innerHTML = '';
     const list = supportsFSA() ? await getRecents() : [];
-    $('#recentEmpty').hidden = list.length > 0 || !supportsFSA();
-    $('.start-h').hidden = !supportsFSA();
+    updateProjectsEmpty();
     for (const fn of hooks.start) { try { await fn(list); } catch (e) { console.warn(e); } }
     list.forEach((r, i) => {
       const card = document.createElement('div');
-      card.className = 'recent-card' + (i === 0 ? ' first' : '');
+      card.className = 'recent-card where-folder' + (i === 0 ? ' first' : '');
       card.tabIndex = 0; card.setAttribute('role', 'button');
       card.innerHTML = '<div class="rc-tiles">' + mosaicSVG(3, 3, seedOf(r.handle.name + (r.title || '')), 3) + '</div>' +
         '<div class="rc-body"><div class="rc-title">' + escapeHTML(r.title || r.handle.name) + '</div>' +
@@ -4577,8 +4620,13 @@ ${n.innerHTML}
       grid.appendChild(card);
     });
   }
+  // Una sola lista de proyectos (carpetas, navegador y Drive): el aviso de vacío depende de las tres.
+  function updateProjectsEmpty() {
+    const n = document.querySelectorAll('#projectList .recent-card').length;
+    $('#recentEmpty').hidden = n > 0;
+  }
   function renderStartTheme() {
-    const box = $('#startTheme');
+    const box = $('#startTheme'); if (!box) return; // el color de hoja se elige dentro del editor
     box.innerHTML = '<span>Hoja</span>' + THEMES.map(([k, n, c]) => '<button data-theme="' + k + '" title="' + n + '" class="' + (S.prefs.theme === k ? 'on' : '') + '"><span class="sw" style="background:' + c + '"></span></button>').join('');
     $$('button', box).forEach(b => b.addEventListener('click', () => { S.prefs.theme = b.dataset.theme; savePrefs(); applyPrefs(); renderStartTheme(); }));
   }
@@ -4894,7 +4942,7 @@ ${n.innerHTML}
 
   // Interfaz para pruebas automáticas y para los hitos siguientes.
   EN.ui = {
-    S, hooks, P, textOf, $, $$, openModal, closeModal, confirmModal, alertModal, toast, showBanner, hideBanner,
+    S, hooks, P, textOf, $, $$, updateProjectsEmpty: () => updateProjectsEmpty(), openModal, closeModal, confirmModal, alertModal, toast, showBanner, hideBanner,
     syncEditorNow, destroyEditor, selectBlock, structureChanged, recountAll, updateTotals, renderCompiled, setView, currentResolver,
     plural, flushAll, applyPrefs, savePrefs, totalWords, FONTS, createEditorFor, editorExtensions,
     drawers: {}, isNarrow, sidebarShown, setSidebar, openingDrawer(name) { for (const [k, f] of Object.entries(EN.ui.drawers)) if (k !== name) { try { f(); } catch (_) {} } },
@@ -7766,15 +7814,13 @@ ${n.innerHTML}
     grid.innerHTML = '';
     let list = [];
     try { list = BP.available() ? await BP.list() : []; } catch (_) { list = []; }
-    $('#browserH').hidden = !list.length;
-    // sin carpetas: «Tus proyectos» son los del navegador
-    if (!A.supportsFSA()) { $('#browserH').textContent = 'Tus proyectos'; $('#browserH').hidden = false; if (!list.length) grid.innerHTML = '<div class="recent-empty">Todavía no hay proyectos en este navegador. Empezá uno nuevo o importá un .zip exportado desde la PC.</div>'; }
+
     list.forEach(m => {
       const card = document.createElement('div');
-      card.className = 'recent-card'; card.tabIndex = 0; card.setAttribute('role', 'button');
+      card.className = 'recent-card where-browser'; card.tabIndex = 0; card.setAttribute('role', 'button');
       card.innerHTML = '<div class="rc-tiles"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".75"/><rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".35"/></svg></div>' +
         '<div class="rc-body"><div class="rc-title">' + escapeHTML(m.title || 'Sin título') + '</div>' +
-        '<div class="rc-meta">' + fmtNum(m.words || 0) + ' palabras · en este navegador</div>' +
+        '<div class="rc-meta">' + fmtNum(m.words || 0) + ' palabras</div>' +
         '<div class="rc-date">' + (m.modified ? 'editado el ' + new Date(m.modified).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '</div></div>' +
         '<button class="rc-remove" title="Borrar este proyecto del navegador">×</button>';
       card.addEventListener('click', e => { if (e.target.closest('.rc-remove')) return; openBrowser(m); });
@@ -7787,6 +7833,7 @@ ${n.innerHTML}
       });
       grid.appendChild(card);
     });
+    U.updateProjectsEmpty();
   }
   async function openBrowser(meta) {
     try { current = meta; await A.openStore(BP.store(meta), { browser: true }); }
@@ -8443,7 +8490,7 @@ ${n.innerHTML}
   /* ---------- Inicio: sección «En Google Drive» ---------- */
   let remoteList = null;
   async function renderDriveSection() {
-    const grid = $('#driveGrid'), h = $('#driveH'), link = $('#btnDriveStart');
+    const grid = $('#driveGrid'), link = $('#btnDriveStart'), note = $('#driveNote');
     if (!grid) return;
     if (ls.get('tesela.drive.used')) Auth.preload();
     const loc = known.all();
@@ -8453,17 +8500,18 @@ ${n.innerHTML}
       for (const id of [...map.keys()]) if (!remoteList.some(r => r.id === id)) map.get(id).missing = true;
     }
     const list = [...map.values()].sort((a, b) => String(b.modified || '').localeCompare(String(a.modified || '')));
-    h.hidden = !list.length && !remoteList;
-    link.textContent = Auth.valid() ? 'Proyecto nuevo en Drive…' : 'Abrir mis proyectos de Google Drive…';
+    link.textContent = Auth.valid() ? 'Proyecto nuevo en Drive…' : 'Conectar con Google Drive…';
     $('#btnDriveImport').hidden = !Auth.valid();
     grid.innerHTML = '';
-    if (remoteList && !list.length) grid.innerHTML = '<div class="recent-empty">Todavía no hay proyectos de Tesela en tu Drive. Empezá uno nuevo o copiá uno abierto con el botón «Drive».</div>';
+    if (note) note.textContent = Auth.valid() && remoteList
+      ? 'Conectado. ' + (remoteList.length ? remoteList.length + (remoteList.length === 1 ? ' proyecto' : ' proyectos') + ' en tu Drive.' : 'Todavía no hay proyectos de Tesela en tu Drive.')
+      : 'Solo ve lo que crea Tesela. Funciona sin conexión y sube cuando vuelve.';
     list.forEach(m => {
       const card = document.createElement('div');
-      card.className = 'recent-card drive-card'; card.tabIndex = 0; card.setAttribute('role', 'button'); card.dataset.id = m.id;
+      card.className = 'recent-card drive-card where-drive'; card.tabIndex = 0; card.setAttribute('role', 'button'); card.dataset.id = m.id;
       card.innerHTML = '<div class="rc-tiles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.34 9.1 4.5 4.5 0 0 0 7 18z" fill="currentColor"/></svg></div>' +
         '<div class="rc-body"><div class="rc-title">' + escapeHTML(m.title || 'Sin título') + '</div>' +
-        '<div class="rc-meta">' + fmtNum(m.words || 0) + ' palabras · ' + (m.missing ? 'ya no está en tu Drive' : 'en Google Drive') + '</div>' +
+        '<div class="rc-meta">' + fmtNum(m.words || 0) + ' palabras' + (m.missing ? ' · ya no está en tu Drive' : '') + '</div>' +
         '<div class="rc-date">' + (m.modified ? 'editado el ' + new Date(m.modified).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '</div></div>' +
         '<button class="rc-remove" title="Quitar de este equipo (no borra nada de Drive)">×</button>';
       card.addEventListener('click', e => { if (e.target.closest('.rc-remove')) return; openDrive(m); });
@@ -8480,6 +8528,7 @@ ${n.innerHTML}
       });
       grid.appendChild(card);
     });
+    U.updateProjectsEmpty();
   }
   async function loadRemoteList() {
     const root = await api().root(false);

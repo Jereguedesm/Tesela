@@ -32,21 +32,27 @@
         Este navegador no deja abrir carpetas del disco, así que tus proyectos se guardan <b>dentro del navegador</b>.
         Para pasarlos a la PC o a otro equipo, exportalos como .zip (Exportar → Proyecto completo) y abrilos allá con «Importar un proyecto (.zip)».
       </div>
-      <h2 class="start-h">Tus proyectos</h2>
-      <div id="recentGrid" class="recent-grid"></div>
-      <div id="recentEmpty" class="recent-empty" hidden>Todavía no abriste ningún proyecto desde acá. Elegí su carpeta, o una carpeta vacía para empezar uno nuevo.</div>
-      <h2 class="start-h" id="browserH" hidden>En este navegador</h2>
-      <div id="browserGrid" class="recent-grid"></div>
-      <h2 class="start-h" id="driveH" hidden>En Google Drive</h2>
-      <div id="driveGrid" class="recent-grid"></div>
-      <div class="start-links">
-        <button id="btnOpen" class="link-btn">Abrir una carpeta…</button>
-        <button id="btnNew" class="link-btn">Empezar un proyecto nuevo…</button>
-        <button id="btnImportZip" class="link-btn">Importar un proyecto (.zip)…</button>
-        <button id="btnDriveStart" class="link-btn">Abrir mis proyectos de Google Drive…</button>
-        <button id="btnDriveImport" class="link-btn" hidden title="Tesela hace una copia en su carpeta y trabaja sobre ella; el archivo original no se toca">Importar un archivo de Drive (como copia)…</button>
-        <button id="btnDemo" class="link-btn">Probar sin guardar</button>
+      <div class="start-actions">
+        <div class="sa-group">
+          <div class="sa-cap">En este equipo</div>
+          <button id="btnNew" class="sa-btn primary" data-ic="plus" title="En la PC pide una carpeta vacía; en el celular se guarda en el navegador">Empezar un proyecto nuevo…</button>
+          <button id="btnOpen" class="sa-btn" data-ic="folder" title="Abrir la carpeta de un proyecto que ya existe">Abrir una carpeta…</button>
+          <button id="btnImportZip" class="sa-btn" data-ic="zip" title="Abrir un proyecto exportado desde otro equipo">Importar un proyecto (.zip)…</button>
+        </div>
+        <div class="sa-group">
+          <div class="sa-cap">Google Drive</div>
+          <button id="btnDriveStart" class="sa-btn" data-ic="cloud" title="Tus proyectos guardados en Drive, desde cualquier equipo">Conectar con Google Drive…</button>
+          <button id="btnDriveImport" class="sa-btn" data-ic="copy" hidden title="Tesela hace una copia en su carpeta y trabaja sobre ella; el archivo original no se toca">Importar de Drive (como copia)…</button>
+          <p class="sa-note" id="driveNote">Solo ve lo que crea Tesela. Funciona sin conexión y sube cuando vuelve.</p>
+        </div>
       </div>
+      <h2 class="start-h" id="projectsH">Tus proyectos</h2>
+      <div class="project-list" id="projectList">
+        <div id="recentGrid" class="recent-grid"></div>
+        <div id="browserGrid" class="recent-grid"></div>
+        <div id="driveGrid" class="recent-grid"></div>
+      </div>
+      <div id="recentEmpty" class="recent-empty" hidden>Todavía no hay proyectos. Empezá uno nuevo, abrí la carpeta de uno que ya tengas o conectá Google Drive.</div>
       <div id="startError"></div>
       <div class="start-foot">
         <details class="start-help">
@@ -56,7 +62,7 @@
           <p>En Google Drive (opcional), el proyecto va a una carpeta de tu Drive, «Tesela (proyectos)», con el mismo formato. Tesela guarda primero en el equipo y sube los cambios unos segundos después, así que funciona sin conexión; desde otro equipo lo abrís entrando a Tesela con la misma cuenta. Si dos equipos guardan el mismo proyecto, Tesela avisa antes de pisar nada.</p>
           <p>En el celular (y en navegadores sin acceso a carpetas), el proyecto se guarda dentro del navegador con el mismo formato. «Exportar → Proyecto completo (.zip)» lo saca en un archivo, y «Importar un proyecto (.zip)» lo abre en otro equipo, en una carpeta o en el navegador.</p>
         </details>
-        <div class="start-theme" id="startTheme" aria-label="Hoja"></div>
+        <button id="btnDemo" class="link-btn quiet" title="Un proyecto de ejemplo que se borra al cerrar la pestaña">Probar sin guardar</button>
       </div>
     </div>
   </section>

@@ -459,7 +459,7 @@
   /* ---------- Inicio: sección «En Google Drive» ---------- */
   let remoteList = null;
   async function renderDriveSection() {
-    const grid = $('#driveGrid'), h = $('#driveH'), link = $('#btnDriveStart');
+    const grid = $('#driveGrid'), link = $('#btnDriveStart'), note = $('#driveNote');
     if (!grid) return;
     if (ls.get('tesela.drive.used')) Auth.preload();
     const loc = known.all();
@@ -469,17 +469,18 @@
       for (const id of [...map.keys()]) if (!remoteList.some(r => r.id === id)) map.get(id).missing = true;
     }
     const list = [...map.values()].sort((a, b) => String(b.modified || '').localeCompare(String(a.modified || '')));
-    h.hidden = !list.length && !remoteList;
-    link.textContent = Auth.valid() ? 'Proyecto nuevo en Drive…' : 'Abrir mis proyectos de Google Drive…';
+    link.textContent = Auth.valid() ? 'Proyecto nuevo en Drive…' : 'Conectar con Google Drive…';
     $('#btnDriveImport').hidden = !Auth.valid();
     grid.innerHTML = '';
-    if (remoteList && !list.length) grid.innerHTML = '<div class="recent-empty">Todavía no hay proyectos de Tesela en tu Drive. Empezá uno nuevo o copiá uno abierto con el botón «Drive».</div>';
+    if (note) note.textContent = Auth.valid() && remoteList
+      ? 'Conectado. ' + (remoteList.length ? remoteList.length + (remoteList.length === 1 ? ' proyecto' : ' proyectos') + ' en tu Drive.' : 'Todavía no hay proyectos de Tesela en tu Drive.')
+      : 'Solo ve lo que crea Tesela. Funciona sin conexión y sube cuando vuelve.';
     list.forEach(m => {
       const card = document.createElement('div');
-      card.className = 'recent-card drive-card'; card.tabIndex = 0; card.setAttribute('role', 'button'); card.dataset.id = m.id;
+      card.className = 'recent-card drive-card where-drive'; card.tabIndex = 0; card.setAttribute('role', 'button'); card.dataset.id = m.id;
       card.innerHTML = '<div class="rc-tiles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.34 9.1 4.5 4.5 0 0 0 7 18z" fill="currentColor"/></svg></div>' +
         '<div class="rc-body"><div class="rc-title">' + escapeHTML(m.title || 'Sin título') + '</div>' +
-        '<div class="rc-meta">' + fmtNum(m.words || 0) + ' palabras · ' + (m.missing ? 'ya no está en tu Drive' : 'en Google Drive') + '</div>' +
+        '<div class="rc-meta">' + fmtNum(m.words || 0) + ' palabras' + (m.missing ? ' · ya no está en tu Drive' : '') + '</div>' +
         '<div class="rc-date">' + (m.modified ? 'editado el ' + new Date(m.modified).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '</div></div>' +
         '<button class="rc-remove" title="Quitar de este equipo (no borra nada de Drive)">×</button>';
       card.addEventListener('click', e => { if (e.target.closest('.rc-remove')) return; openDrive(m); });
@@ -496,6 +497,7 @@
       });
       grid.appendChild(card);
     });
+    U.updateProjectsEmpty();
   }
   async function loadRemoteList() {
     const root = await api().root(false);

@@ -858,12 +858,11 @@
     const grid = $('#recentGrid');
     grid.innerHTML = '';
     const list = supportsFSA() ? await getRecents() : [];
-    $('#recentEmpty').hidden = list.length > 0 || !supportsFSA();
-    $('.start-h').hidden = !supportsFSA();
+    updateProjectsEmpty();
     for (const fn of hooks.start) { try { await fn(list); } catch (e) { console.warn(e); } }
     list.forEach((r, i) => {
       const card = document.createElement('div');
-      card.className = 'recent-card' + (i === 0 ? ' first' : '');
+      card.className = 'recent-card where-folder' + (i === 0 ? ' first' : '');
       card.tabIndex = 0; card.setAttribute('role', 'button');
       card.innerHTML = '<div class="rc-tiles">' + mosaicSVG(3, 3, seedOf(r.handle.name + (r.title || '')), 3) + '</div>' +
         '<div class="rc-body"><div class="rc-title">' + escapeHTML(r.title || r.handle.name) + '</div>' +
@@ -885,8 +884,13 @@
       grid.appendChild(card);
     });
   }
+  // Una sola lista de proyectos (carpetas, navegador y Drive): el aviso de vacío depende de las tres.
+  function updateProjectsEmpty() {
+    const n = document.querySelectorAll('#projectList .recent-card').length;
+    $('#recentEmpty').hidden = n > 0;
+  }
   function renderStartTheme() {
-    const box = $('#startTheme');
+    const box = $('#startTheme'); if (!box) return; // el color de hoja se elige dentro del editor
     box.innerHTML = '<span>Hoja</span>' + THEMES.map(([k, n, c]) => '<button data-theme="' + k + '" title="' + n + '" class="' + (S.prefs.theme === k ? 'on' : '') + '"><span class="sw" style="background:' + c + '"></span></button>').join('');
     $$('button', box).forEach(b => b.addEventListener('click', () => { S.prefs.theme = b.dataset.theme; savePrefs(); applyPrefs(); renderStartTheme(); }));
   }
@@ -1202,7 +1206,7 @@
 
   // Interfaz para pruebas automáticas y para los hitos siguientes.
   EN.ui = {
-    S, hooks, P, textOf, $, $$, openModal, closeModal, confirmModal, alertModal, toast, showBanner, hideBanner,
+    S, hooks, P, textOf, $, $$, updateProjectsEmpty: () => updateProjectsEmpty(), openModal, closeModal, confirmModal, alertModal, toast, showBanner, hideBanner,
     syncEditorNow, destroyEditor, selectBlock, structureChanged, recountAll, updateTotals, renderCompiled, setView, currentResolver,
     plural, flushAll, applyPrefs, savePrefs, totalWords, FONTS, createEditorFor, editorExtensions,
     drawers: {}, isNarrow, sidebarShown, setSidebar, openingDrawer(name) { for (const [k, f] of Object.entries(EN.ui.drawers)) if (k !== name) { try { f(); } catch (_) {} } },

@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const dir = new URL('.', import.meta.url).pathname;
 const r = p => readFileSync(dir + p, 'utf8');
-const VERSION = '8.3';
+const VERSION = '8.4';
 const js = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 let html = r('src/app.html');
 const parts = {

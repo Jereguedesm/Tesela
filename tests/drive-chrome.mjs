@@ -70,9 +70,9 @@ try {
   ok(fsa.title === 'novela-opfs', 'project.json en la carpeta');
 
   console.log('2. PC 1: conectar y crear un proyecto en Drive');
-  ok(await p1.$eval('#btnDriveStart', e => e.textContent) === 'Abrir mis proyectos de Google Drive…', 'enlace «Abrir mis proyectos de Google Drive…»');
+  ok(await p1.$eval('#btnDriveStart', e => e.textContent) === 'Conectar con Google Drive…', 'enlace «Conectar con Google Drive…»');
   await p1.click('#btnDriveStart');
-  ok(await waitFor(p1, () => document.querySelector('#driveGrid').textContent.includes('Todavía no hay proyectos')), 'Drive vacío: mensaje');
+  ok(await waitFor(p1, () => document.querySelector('#driveNote').textContent.includes('Todavía no hay proyectos')), 'Drive vacío: mensaje');
   ok(await p1.$eval('#btnDriveStart', e => e.textContent) === 'Proyecto nuevo en Drive…', 'conectado: «Proyecto nuevo en Drive…»');
   await p1.click('#btnDriveStart'); await sleep(200);
   await p1.type('#dnTitle', 'Novela compartida'); await p1.click('#dnOk');
@@ -167,7 +167,7 @@ try {
 
   console.log('9. Volver al inicio y a abrir');
   await p1.evaluate(() => EN.app.closeProject());
-  ok(await waitFor(p1, () => [...document.querySelectorAll('#driveGrid .rc-meta')].some(e => e.textContent.includes('en Google Drive'))), 'al volver al inicio, la lista se actualiza desde Drive');
+  ok(await waitFor(p1, () => [...document.querySelectorAll('#driveGrid .rc-meta')].length > 0 && [...document.querySelectorAll('#driveGrid .rc-meta')].every(e => !e.textContent.includes('ya no está'))), 'al volver al inicio, la lista se actualiza desde Drive');
   await sleep(300);
   ok(await p1.evaluate(() => [...document.querySelectorAll('#driveGrid .drive-card .rc-title')].some(e => e.textContent === 'Novela compartida')), 'el proyecto sigue en «En Google Drive»');
   await p1.evaluate(() => document.querySelector('#driveGrid .drive-card').click());

@@ -35,7 +35,7 @@ Todo se guarda solo mientras escribís (Ctrl+S fuerza el guardado). El logo vuel
 
 Tesela puede guardar proyectos en tu Google Drive para seguirlos desde cualquier equipo. Es gratis y no hace falta ningún servidor: el navegador habla directo con Drive.
 
-- **Abrir o crear:** en el inicio, **Abrir mis proyectos de Google Drive…** conecta con tu cuenta y lista tus proyectos; después, **Proyecto nuevo en Drive…**. Con un proyecto abierto (de una carpeta o del navegador), el botón de la nube → **Copiar a Drive** lo sube y pasás a trabajar sobre la copia; el original queda como estaba.
+- **Abrir o crear:** en el inicio, **Conectar con Google Drive…** conecta con tu cuenta y lista tus proyectos; después, **Proyecto nuevo en Drive…**. Con un proyecto abierto (de una carpeta o del navegador), el botón de la nube → **Copiar a Drive** lo sube y pasás a trabajar sobre la copia; el original queda como estaba.
 - **Dónde queda:** en «Mi unidad», carpeta **Tesela (proyectos)**, con el mismo formato que en el disco (una carpeta por proyecto, `project.json`, `bloques/`, `.versiones/`, `.papelera/`).
 - **Qué ve Tesela:** solo lo que crea ella (permiso `drive.file`). No puede leer ni tocar el resto de tu Drive.
 - **Sin conexión:** Tesela guarda primero en el equipo y sube unos segundos después. Sin internet seguís escribiendo; el botón de la nube muestra lo pendiente y sube solo cuando vuelve la conexión, también si cerraste la pestaña en el medio.
@@ -158,6 +158,7 @@ Cada versión tiene su commit y su tag; `tesela.html` es siempre el de ese commi
 - **v4.0:** Vista Tiempo (Alt+5) con tres modos: Arcos (saltos temporales y menciones dibujados como arcos), Dos ejes (orden de lectura frente a orden de la historia) y Orden de la historia. Momentos por escena, con fechas o expresiones relativas («tres años antes», «al día siguiente»).
 - **v5.0:** Lector en voz alta (Alt+L) por bloque, capítulo u obra, con resaltado de la frase que se lee. Voz por idioma (prefiere voces locales), velocidad y tono ajustables.
 - **v6.0:** «--» se convierte en raya mientras se escribe. Diccionario y sinónimos sin conexión, en español e inglés (archivos aparte en dic/); panel con Shift+F7 o Alt+S. Exportar a EPUB 3.
+- **v8.4:** Pantalla de inicio rediseñada: acciones agrupadas («En este equipo» y «Google Drive») con botones del estilo de Tesela, una sola lista de proyectos con la etiqueta de dónde vive cada uno (Carpeta, Navegador, Drive), sin el selector de color de hoja (queda en el editor).
 - **v8.3:** Auditoría de seguridad: CSP estricta, saneado de project.json, escape del estado del bloque (XSS), límites para .zip/.docx, enlaces solo web y correo, bloqueo dentro de iframes, nombres de Drive y rutas de .zip seguros, borrar la clave de API desde la app. Ver SECURITY.md.
 - **v8.2.1:** ID de cliente de Google integrado: Drive funciona sin configurar nada.
 - **v8.2:** Importar un archivo de Drive (Doc, DOCX, MD, TXT) siempre como copia, con el original protegido contra escrituras; exportar a Google Docs solo actualiza Docs creados por Tesela. Arreglo: al subir un proyecto con varios bloques a la vez podía crear carpetas `bloques` duplicadas.

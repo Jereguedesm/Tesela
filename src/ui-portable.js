@@ -21,15 +21,13 @@
     grid.innerHTML = '';
     let list = [];
     try { list = BP.available() ? await BP.list() : []; } catch (_) { list = []; }
-    $('#browserH').hidden = !list.length;
-    // sin carpetas: «Tus proyectos» son los del navegador
-    if (!A.supportsFSA()) { $('#browserH').textContent = 'Tus proyectos'; $('#browserH').hidden = false; if (!list.length) grid.innerHTML = '<div class="recent-empty">Todavía no hay proyectos en este navegador. Empezá uno nuevo o importá un .zip exportado desde la PC.</div>'; }
+
     list.forEach(m => {
       const card = document.createElement('div');
-      card.className = 'recent-card'; card.tabIndex = 0; card.setAttribute('role', 'button');
+      card.className = 'recent-card where-browser'; card.tabIndex = 0; card.setAttribute('role', 'button');
       card.innerHTML = '<div class="rc-tiles"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2.5" fill="currentColor"/><rect x="17" y="3" width="12" height="12" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".75"/><rect x="17" y="17" width="12" height="12" rx="2.5" fill="currentColor" opacity=".35"/></svg></div>' +
         '<div class="rc-body"><div class="rc-title">' + escapeHTML(m.title || 'Sin título') + '</div>' +
-        '<div class="rc-meta">' + fmtNum(m.words || 0) + ' palabras · en este navegador</div>' +
+        '<div class="rc-meta">' + fmtNum(m.words || 0) + ' palabras</div>' +
         '<div class="rc-date">' + (m.modified ? 'editado el ' + new Date(m.modified).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '</div></div>' +
         '<button class="rc-remove" title="Borrar este proyecto del navegador">×</button>';
       card.addEventListener('click', e => { if (e.target.closest('.rc-remove')) return; openBrowser(m); });
@@ -42,6 +40,7 @@
       });
       grid.appendChild(card);
     });
+    U.updateProjectsEmpty();
   }
   async function openBrowser(meta) {
     try { current = meta; await A.openStore(BP.store(meta), { browser: true }); }
