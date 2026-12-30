@@ -59,6 +59,11 @@ Google pide que cada app tenga su propio ID de cliente. Se crea en un proyecto d
 
 El ID de cliente es público por diseño y va en `BUILT_IN_CLIENT_ID` de `src/ui-drive.js`. La clave de API no se publica en el repositorio (Google recomienda no subir claves): se pega en la app la primera vez que se importa, queda solo en ese navegador y se borra desde el panel de Drive. El número de proyecto que pide el selector se toma del ID de cliente (es su primera parte, antes del guion).
 
+
+### Mostrar u ocultar Google Drive
+
+Como la conexión con Drive está en modo de prueba (solo entran las cuentas autorizadas en el proyecto de Google Cloud), Tesela no muestra la sección de Drive en un equipo nuevo, para no ofrecer algo que no va a funcionar. Se muestra con «Cómo se guardan tus proyectos → Mostrar Google Drive en este equipo», y aparece sola donde ya se conectó o hay una clave guardada. **Es solo visual, no es un control de seguridad:** cualquiera puede activarla, y lo que impide entrar a Drive es la lista de cuentas autorizadas en Google.
+
 ## La carpeta del proyecto
 
 ```
@@ -158,6 +163,7 @@ Cada versión tiene su commit y su tag; `tesela.html` es siempre el de ese commi
 - **v4.0:** Vista Tiempo (Alt+5) con tres modos: Arcos (saltos temporales y menciones dibujados como arcos), Dos ejes (orden de lectura frente a orden de la historia) y Orden de la historia. Momentos por escena, con fechas o expresiones relativas («tres años antes», «al día siguiente»).
 - **v5.0:** Lector en voz alta (Alt+L) por bloque, capítulo u obra, con resaltado de la frase que se lee. Voz por idioma (prefiere voces locales), velocidad y tono ajustables.
 - **v6.0:** «--» se convierte en raya mientras se escribe. Diccionario y sinónimos sin conexión, en español e inglés (archivos aparte en dic/); panel con Shift+F7 o Alt+S. Exportar a EPUB 3.
+- **v8.6:** Google Drive se muestra solo en los equipos donde se activó (o donde ya se usó o hay una clave guardada). Se prende y apaga en «Cómo se guardan tus proyectos».
 - **v8.5.1:** Segunda tirada de seguridad, parte 2: historial de versiones validado al leer (corrige una inyección de HTML), CSP en la página de entrada, pruebas de HTML mutante al pegar. Ver SECURITY.md.
 - **v8.5:** El aviso «cambió en Drive» aparece solo cuando otro equipo u otra pestaña guardó de verdad (antes saltaba porque Drive cambia solo la versión interna de los archivos). Drive se actualiza 15 s después de la última tecla (máximo 60 s) y al salir de la pestaña; escribir y borrar antes de que suba no cuenta. El equipo recuerda la cuenta de Google: reconectar es un clic sin elegir cuenta, y sin Google se abre la copia del equipo. Contraste AA en botones de peligro y textos tenues. Segunda tirada de seguridad (ver SECURITY.md).
 - **v8.4:** Pantalla de inicio rediseñada: acciones agrupadas («En este equipo» y «Google Drive») con botones del estilo de Tesela, una sola lista de proyectos con la etiqueta de dónde vive cada uno (Carpeta, Navegador, Drive), sin el selector de color de hoja (queda en el editor).

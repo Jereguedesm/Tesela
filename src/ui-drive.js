@@ -488,11 +488,46 @@
     });
   }
 
+  /* ---------- Mostrar Drive solo donde se usa (v8.6) ---------- */
+  // Es solo visual, no un control de acceso: quien entra a Tesela sin una cuenta autorizada no
+  // ve una opción que no le va a funcionar. Se activa sola donde ya se conectó o hay una clave,
+  // y se puede prender o apagar en «Cómo se guardan tus proyectos».
+  function enabled() {
+    const v = ls.get('tesela.drive.enabled');
+    if (v === '0') return false;
+    if (v === '1' || cur) return true;
+    if (TEST && TEST.on !== false) return true;
+    return !!(ls.get('tesela.drive.used') || ls.get('tesela.drive.hint') || ls.get('tesela.drive.apiKey') || ls.get('tesela.drive.clientId') || known.all().length);
+  }
+  function applyVisibility() {
+    const on = enabled();
+    const g = $('#driveGroup'); if (g) g.hidden = !on;
+    const acts = $('.start-actions'); if (acts) acts.classList.toggle('solo', !on);
+    const grid = $('#driveGrid'); if (grid) grid.hidden = !on;
+    const help = $('#driveHelp'); if (help) help.hidden = !on;
+    const c = chip(); if (c) c.hidden = !on;
+    const b = $('#btnDriveSwitch'); if (b) b.textContent = on ? 'Ocultar Google Drive en este equipo' : 'Mostrar Google Drive en este equipo';
+    const n = $('#driveSwitchNote'); if (n) n.hidden = on;
+    const empty = $('#recentEmpty'); if (empty) empty.textContent = 'Todavía no hay proyectos. Empezá uno nuevo o abrí la carpeta de uno que ya tengas' + (on ? ', o conectá Google Drive.' : '.');
+    return on;
+  }
+  async function toggleDrive() {
+    if (enabled()) {
+      let pend = 0;
+      for (const k of known.all()) { try { const s = mk(k.id, k.title); await s.loadState(); pend += s.pendingCount(); s.closed = true; clearTimeout(s.timer); } catch (_) {} }
+      const ok = await U.confirmModal({ title: 'Ocultar Google Drive', body: 'Se ocultan la sección de Drive, sus proyectos y la opción de exportar a Google Docs en este equipo. No se borra nada, ni acá ni en Drive, y vuelve a aparecer si lo mostrás de nuevo.' + (pend ? ' <b>Hay ' + pend + ' cambio(s) sin subir a Drive:</b> quedan guardados en este equipo y suben cuando vuelvas a mostrar Drive y abras el proyecto.' : ''), ok: 'Ocultar' });
+      if (!ok) return;
+      ls.set('tesela.drive.enabled', '0');
+    } else ls.set('tesela.drive.enabled', '1');
+    await renderDriveSection();
+  }
+
   /* ---------- Inicio: sección «En Google Drive» ---------- */
   let remoteList = null;
   async function renderDriveSection() {
     const grid = $('#driveGrid'), link = $('#btnDriveStart'), note = $('#driveNote');
     if (!grid) return;
+    if (!applyVisibility()) { grid.innerHTML = ''; U.updateProjectsEmpty(); return; }
     if (ls.get('tesela.drive.used')) Auth.preload();
     const loc = known.all();
     const map = new Map(loc.map(m => [m.id, Object.assign({}, m)]));
@@ -551,12 +586,13 @@
       await newDriveProject();
     } catch (e) { if (e && e.noClient) { openPanel(); return; } U.alertModal('No se pudo conectar con Drive', escapeHTML(e.message || String(e))); }
   }
-  U.hooks.start.push(() => (Auth.valid() ? loadRemoteList().catch(() => renderDriveSection()) : renderDriveSection()));
+  U.hooks.start.push(() => (Auth.valid() && enabled() ? loadRemoteList().catch(() => renderDriveSection()) : renderDriveSection()));
+  $('#btnDriveSwitch').addEventListener('click', () => toggleDrive());
   $('#btnDriveStart').addEventListener('click', onStartLink);
   $('#btnDriveStart').addEventListener('pointerenter', () => Auth.preload());
   $('#btnDriveImport').addEventListener('click', () => importFromDrive());
   $('#btnDrive').addEventListener('click', () => { if (cur && cur.status === 'auth') reconnect(); else openPanel(); });
 
-  EN.ui.drive = { testHookAllowed, testHookAllowedFor, Auth, api, mk, importFromDrive, pickDriveFile, apiKey, appId, openDrive, newDriveProject, copyToDrive, exportDocs, openPanel, renderDriveSection, loadRemoteList, known, device, current: () => cur, checkNow: () => cur && cur.checkNow(), clientId };
+  EN.ui.drive = { enabled, applyVisibility, toggleDrive, testHookAllowed, testHookAllowedFor, Auth, api, mk, importFromDrive, pickDriveFile, apiKey, appId, openDrive, newDriveProject, copyToDrive, exportDocs, openPanel, renderDriveSection, loadRemoteList, known, device, current: () => cur, checkNow: () => cur && cur.checkNow(), clientId };
   if (!S.project) renderDriveSection();
 })();

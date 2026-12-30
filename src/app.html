@@ -39,7 +39,7 @@
           <button id="btnOpen" class="sa-btn" data-ic="folder" title="Abrir la carpeta de un proyecto que ya existe">Abrir una carpeta…</button>
           <button id="btnImportZip" class="sa-btn" data-ic="zip" title="Abrir un proyecto exportado desde otro equipo">Importar un proyecto (.zip)…</button>
         </div>
-        <div class="sa-group">
+        <div class="sa-group" id="driveGroup">
           <div class="sa-cap">Google Drive</div>
           <button id="btnDriveStart" class="sa-btn" data-ic="cloud" title="Tus proyectos guardados en Drive, desde cualquier equipo">Conectar con Google Drive…</button>
           <button id="btnDriveImport" class="sa-btn" data-ic="copy" hidden title="Tesela hace una copia en su carpeta y trabaja sobre ella; el archivo original no se toca">Importar de Drive (como copia)…</button>
@@ -59,8 +59,9 @@
           <summary>Cómo se guardan tus proyectos</summary>
           <p>En la PC (Edge o Chrome), cada proyecto vive en su propia carpeta, por ejemplo <code>Documentos\Novelas\Mi novela</code>. El navegador no deja elegir carpetas del sistema ni la raíz de Documentos o del Escritorio.</p>
           <p>Adentro van <code>project.json</code> (el orden y los títulos), <code>bloques\</code> (un archivo .md por bloque), <code>.versiones\</code> y <code>.papelera\</code>. Para hacer una copia de seguridad, copiá la carpeta entera.</p>
-          <p>En Google Drive (opcional), el proyecto va a una carpeta de tu Drive, «Tesela (proyectos)», con el mismo formato. Tesela guarda primero en el equipo y sube los cambios unos segundos después, así que funciona sin conexión; desde otro equipo lo abrís entrando a Tesela con la misma cuenta. Si dos equipos guardan el mismo proyecto, Tesela avisa antes de pisar nada.</p>
+          <p id="driveHelp">En Google Drive (opcional), el proyecto va a una carpeta de tu Drive, «Tesela (proyectos)», con el mismo formato. Tesela guarda primero en el equipo y sube los cambios unos segundos después, así que funciona sin conexión; desde otro equipo lo abrís entrando a Tesela con la misma cuenta. Si dos equipos guardan el mismo proyecto, Tesela avisa antes de pisar nada.</p>
           <p>En el celular (y en navegadores sin acceso a carpetas), el proyecto se guarda dentro del navegador con el mismo formato. «Exportar → Proyecto completo (.zip)» lo saca en un archivo, y «Importar un proyecto (.zip)» lo abre en otro equipo, en una carpeta o en el navegador.</p>
+          <p id="driveSwitchBox"><span id="driveSwitchNote">La conexión con Google Drive es privada por ahora: funciona solo con las cuentas que autorizó quien publicó Tesela.</span> <button id="btnDriveSwitch" class="link-btn">Mostrar Google Drive en este equipo</button></p>
         </details>
         <button id="btnDemo" class="link-btn quiet" title="Un proyecto de ejemplo que se borra al cerrar la pestaña">Probar sin guardar</button>
       </div>

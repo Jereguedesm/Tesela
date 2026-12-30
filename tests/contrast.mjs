@@ -14,6 +14,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
 const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args });
 try {
   const p = await browser.newPage(); await p.setViewport({ width: 1366, height: 860 });
+  await p.evaluateOnNewDocument(() => { try { localStorage.setItem('tesela.drive.enabled', '1'); } catch (_) {} }); // se miden también los textos de Drive
   await p.goto('http://127.0.0.1:' + app.address().port + '/tesela.html'); await new Promise(r => setTimeout(r, 400));
   const measure = () => p.evaluate(() => {
     const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return [0, 0, 0, 0]; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };

@@ -131,10 +131,12 @@
     const fonts = U.FONTS.filter(f => f[1] !== 'custom').map(f => X.familyName(f[1]));
     if (!fonts.includes(o.font)) fonts.unshift(o.font);
     const radio = (name, val, label, cur) => '<label class="opt"><input type="radio" name="' + name + '" value="' + val + '"' + (cur === val ? ' checked' : '') + '> ' + label + '</label>';
-    if (EN.ui.drive) EN.ui.drive.Auth.preload();
+    const driveOn = !!(EN.ui.drive && EN.ui.drive.enabled());
+    if (!driveOn && o.format === 'gdocs') o.format = 'docx';
+    if (driveOn) EN.ui.drive.Auth.preload();
     U.openModal('<h2>Exportar</h2><div class="settings-grid export-grid">' +
       '<label>Qué</label><div>' + radio('xScope', 'obra', 'Obra completa', o.scope) + (ch ? radio('xScope', 'capitulo', 'Capítulo «' + escapeHTML(ch.title) + '»', o.scope) + radio('xScope', 'bloque', 'Bloque actual', o.scope) : '') + '</div>' +
-      '<label>Formato</label><div>' + radio('xFormat', 'docx', 'Word (DOCX)', o.format) + radio('xFormat', 'pdf', 'PDF', o.format) + radio('xFormat', 'epub', 'EPUB (libro electrónico)', o.format) + radio('xFormat', 'gdocs', 'Google Docs', o.format) + radio('xFormat', 'zip', 'Proyecto completo (.zip)', o.format) + '</div>' +
+      '<label>Formato</label><div>' + radio('xFormat', 'docx', 'Word (DOCX)', o.format) + radio('xFormat', 'pdf', 'PDF', o.format) + radio('xFormat', 'epub', 'EPUB (libro electrónico)', o.format) + (driveOn ? radio('xFormat', 'gdocs', 'Google Docs', o.format) : '') + radio('xFormat', 'zip', 'Proyecto completo (.zip)', o.format) + '</div>' +
       '<label class="x-epub" for="xAuthor">Autor</label><div class="x-epub"><input id="xAuthor" type="text" placeholder="Nombre que figura en el libro" value="' + escapeHTML(o.author || '') + '"></div>' +
       '<label class="x-epub">Portada</label><div class="x-epub">' + radio('xCover', 'generada', 'Generada con el título', o.coverMode || 'generada') + radio('xCover', 'imagen', 'Imagen propia (JPG o PNG)', o.coverMode) + ' <input id="xCoverFile" type="file" accept="image/jpeg,image/png"></div>' +
       '<label for="xFont">Tipografía</label><div><select id="xFont">' + fonts.map(f => '<option' + (f === o.font ? ' selected' : '') + '>' + escapeHTML(f) + '</option>').join('') + '</select> <input id="xSize" type="number" min="8" max="24" step="0.5" value="' + o.sizePt + '" style="width:70px"> pt</div>' +

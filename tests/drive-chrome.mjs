@@ -232,6 +232,32 @@ try {
   await p1.evaluate(() => EN.ui.drive.Auth.disconnect());
   eq(await p1.evaluate(() => localStorage.getItem('tesela.drive.hint')), null, 'desconectar olvida la cuenta');
 
+  console.log('12. Drive solo en los equipos donde se activó (v8.6)');
+  {
+    const ctx3 = await browser.createBrowserContext(); const p3 = await ctx3.newPage();
+    await p3.setViewport({ width: 1366, height: 800 });
+    await p3.evaluateOnNewDocument((b) => { window.__TESELA_DRIVE_TEST__ = { base: b, token: 'tok', tokenFn: async () => 'tok', on: false }; }, driveBase);
+    p3.on('pageerror', e => errors.push('PC3: ' + e.message));
+    await p3.goto(base + 'tesela.html'); await sleep(500);
+    ok(await p3.evaluate(() => document.querySelector('#driveGroup').hidden && document.querySelector('#driveGrid').hidden), 'equipo nuevo: no se ve Drive');
+    const w1 = await p3.evaluate(() => [document.querySelector('.start-actions .sa-group').getBoundingClientRect().width, document.querySelector('#btnNew').scrollWidth <= document.querySelector('#btnNew').clientWidth + 1]);
+    ok(w1[0] > 250 && w1[1], 'el grupo «En este equipo» se ve entero solo (' + Math.round(w1[0]) + ' px)');
+    await p3.screenshot({ path: '/tmp/inicio-sin-drive.png' });
+    await p3.evaluate(() => { document.querySelector('.start-help').open = true; document.querySelector('#btnDriveSwitch').click(); });
+    ok(await waitFor(p3, () => !document.querySelector('#driveGroup').hidden), 'el interruptor lo muestra');
+    await p3.evaluate(() => document.querySelector('#btnDriveStart').click());
+    ok(await waitFor(p3, () => [...document.querySelectorAll('#driveGrid .drive-card .rc-title')].some(e => e.textContent === 'Novela compartida')), 'conecta y lista los proyectos de Drive');
+    await p3.reload(); await sleep(500);
+    ok(await p3.evaluate(() => !document.querySelector('#driveGroup').hidden), 'al volver a abrir sigue visible');
+    await p3.evaluate(() => document.querySelector('#btnDriveSwitch').click());
+    ok(await waitFor(p3, () => !!document.querySelector('#modal')), 'ocultarlo pide confirmación');
+    await p3.evaluate(() => [...document.querySelectorAll('#modal button')].find(b => b.textContent === 'Ocultar').click());
+    ok(await waitFor(p3, () => document.querySelector('#driveGroup').hidden), 'y se oculta');
+    ok(await p3.evaluate(() => localStorage.getItem('tesela.drive.hint') === 'jere@example.com'), 'no se borra nada: el equipo sigue recordando la cuenta');
+    ok(!!fd.byPath(fd.files.get([...fd.files.values()].find(f => f.name === 'Novela compartida').id).id, 'project.json'), 'y en Drive todo sigue igual');
+    await ctx3.close();
+  }
+
   ok(errors.length === 0, 'sin errores de página: ' + errors.join(' | '));
 } finally {
   await browser.close(); app.close(); drive.close();

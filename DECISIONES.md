@@ -44,3 +44,10 @@ Registro de decisiones de diseño: fecha, qué se decidió y por qué. Las anter
 - **El token sigue solo en memoria**, no en localStorage ni sessionStorage. Motivo: el sitio comparte origen con Polychess y Cuerda; un fallo en cualquiera de los tres podría leer lo guardado. El ahorro (no reconectar al recargar la misma pestaña) no compensa.
 - **Sin Google, el proyecto de Drive se abre desde la copia del equipo** y lo escrito sube al reconectar.
 - **Contraste:** botón de peligro rojo con texto blanco y textos tenues oscurecidos en los temas blanco y sepia, para cumplir WCAG AA (4,5:1). `tests/contrast.mjs` lo mide en los cuatro temas.
+
+## 2026-12-30 · v8.6 · Drive solo en los equipos propios
+
+- **Pedido de Jere:** «Hay manera de que el selector de conectar drive solo se visualice si entro desde mis dispositivos? para no mostrarles una opción que en realidad no está disponible».
+- **Oculto por defecto; se activa por equipo** (interruptor en «Cómo se guardan tus proyectos», guardado en el navegador). Se activa solo donde ya hubo conexión, cuenta recordada, clave o ID de cliente guardados, o proyectos de Drive en el equipo. Apagado a mano manda sobre todo eso. Motivo: no romper nada en los equipos donde ya funciona.
+- **Es solo visual.** No hay forma de saber desde el navegador, sin servidor, si un equipo es «de Jere»; el control real es la lista de cuentas de prueba en Google Cloud.
+- **Ocultarlo no borra nada:** ni los proyectos de Drive en el equipo ni la cuenta recordada. Si hay cambios sin subir, se avisa.

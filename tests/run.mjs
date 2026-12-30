@@ -255,6 +255,30 @@ async function confirmNextModal() { await sleep(5); const okBtn = d.querySelecto
     eq(d.querySelectorAll('.start-actions .sa-group').length, 2, 'acciones agrupadas: en este equipo y Google Drive');
     ok(d.querySelector('#btnNew').classList.contains('primary'), '«Empezar un proyecto nuevo…» es la acción principal');
     ok(d.querySelector('.start-help') && !d.querySelector('.start-help').open, 'nota técnica plegada');
+    // Google Drive solo se muestra en los equipos donde se activó (v8.6)
+    const W = dom.window, LS = W.localStorage, DR = EN.ui.drive;
+    for (const k of ['tesela.drive.enabled', 'tesela.drive.used', 'tesela.drive.hint', 'tesela.drive.apiKey', 'tesela.drive.clientId', 'tesela.drive.known']) LS.removeItem(k);
+    await DR.renderDriveSection();
+    ok(d.querySelector('#driveGroup').hidden && d.querySelector('#driveGrid').hidden, 'Drive oculto por defecto en un equipo nuevo');
+    ok(d.querySelector('.start-actions').classList.contains('solo'), 'el grupo «En este equipo» queda solo');
+    ok(d.querySelector('#btnDrive').hidden, 'sin botón Drive en la barra');
+    ok(!/Google Drive/.test(d.querySelector('#recentEmpty').textContent), 'el aviso de lista vacía no ofrece Drive');
+    eq(d.querySelector('#btnDriveSwitch').textContent, 'Mostrar Google Drive en este equipo', 'interruptor discreto en «Cómo se guardan tus proyectos»');
+    ok(!d.querySelector('#driveSwitchNote').hidden, 'explica que la conexión es privada');
+    d.querySelector('#btnDriveSwitch').click(); await sleep(30);
+    ok(!d.querySelector('#driveGroup').hidden && !d.querySelector('.start-actions').classList.contains('solo'), 'al activarlo aparece la sección de Drive');
+    eq(LS.getItem('tesela.drive.enabled'), '1', 'queda guardado en este navegador');
+    eq(d.querySelector('#btnDriveSwitch').textContent, 'Ocultar Google Drive en este equipo', 'y el interruptor ofrece ocultarlo');
+    LS.removeItem('tesela.drive.enabled'); LS.setItem('tesela.drive.used', '1');
+    await DR.renderDriveSection();
+    ok(!d.querySelector('#driveGroup').hidden, 'se activa solo donde ya hubo una conexión');
+    LS.removeItem('tesela.drive.used'); LS.setItem('tesela.drive.apiKey', 'x');
+    await DR.renderDriveSection();
+    ok(!d.querySelector('#driveGroup').hidden, 'y donde hay una clave guardada');
+    LS.setItem('tesela.drive.enabled', '0');
+    await DR.renderDriveSection();
+    ok(d.querySelector('#driveGroup').hidden, 'apagado a mano manda aunque haya clave');
+    LS.removeItem('tesela.drive.apiKey');
   }
 
   console.log('14. Versiones');
@@ -377,6 +401,7 @@ async function confirmNextModal() { await sleep(5); const okBtn = d.querySelecto
     ok(!d.querySelector('#printArea') && !d.body.classList.contains('printing'), 'se limpia al terminar');
     EN.ui.openExport(); await sleep(10);
     ok(d.querySelector('#modal input[name="xFormat"][value="pdf"]'), 'diálogo de exportación');
+    ok(!d.querySelector('#modal input[name="xFormat"][value="gdocs"]'), 'con Drive oculto no se ofrece exportar a Google Docs');
     d.querySelector('#modal [data-close="cancel"]').click();
   }
 
