@@ -203,7 +203,7 @@ try {
 
   console.log('7. Token y clave de API fuera de los datos');
   const leak = await p.evaluate(async () => {
-    localStorage.setItem('tesela.drive.apiKey', 'AIzaPRUEBAPRUEBAPRUEBAPRUEBAPRUEBA12345');
+    localStorage.setItem('tesela.drive.apiKey', 'clave-de-prueba-no-real'); // a propósito sin formato de clave de Google
     const all = JSON.stringify(Object.assign({}, localStorage));
     const m = await EN.BrowserProjects.create('limpio'); await EN.Persist.init(m.store, 'limpio');
     await EN.ui.portable.openBrowser(m.meta);
@@ -215,7 +215,7 @@ try {
     const hasForget = !!document.querySelector('#dpForgetKey');
     if (hasForget) document.querySelector('#dpForgetKey').click();
     await new Promise(r => setTimeout(r, 100));
-    return { tokenInStorage: /tok\b|ya29/.test(all.replace(/tesela\.drive\.(used|known|protected)[^,]*/g, '')), zip: /AIza|ya29|Bearer/.test(zt), pj: /AIza|ya29|Bearer/.test(pj), docx: /AIza|ya29|Bearer/.test(docx), hasForget, keyAfter: localStorage.getItem('tesela.drive.apiKey') };
+    return { tokenInStorage: /tok\b|ya29/.test(all.replace(/tesela\.drive\.(used|known|protected)[^,]*/g, '')), zip: /clave-de-prueba-no-real|AIza|ya29|Bearer/.test(zt), pj: /clave-de-prueba-no-real|AIza|ya29|Bearer/.test(pj), docx: /clave-de-prueba-no-real|AIza|ya29|Bearer/.test(docx), hasForget, keyAfter: localStorage.getItem('tesela.drive.apiKey') };
   });
   ok(!leak.tokenInStorage, 'el token de Google no se guarda en localStorage');
   ok(!leak.zip && !leak.pj && !leak.docx, 'ni token ni clave en project.json, .zip ni DOCX');
